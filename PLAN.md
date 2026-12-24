@@ -21,10 +21,9 @@ questions, and see correct stats.
   *Check: the numbers match the fake data and look believable for a real chat.*
 - [x] **6. Followers page.** Separate from the game. Details below.
   *Check: totals and lists match the fake data, and a followers-only zip works.*
-- [ ] **7. Design.** Bold colours, one question per screen, animated reveals.
+- [x] **7. Design.** Bold colours, one question per screen, animated reveals.
   Includes the stats and followers pages.
   *Check: one screen is approved before the rest is styled.*
-  *Now: the question screen is styled and waits for approval. The other screens are not styled yet.*
 - [ ] **8. Export guide.** Also covers a followers-only export.
   *Check: a friend can follow the guide without help.*
 - [ ] **9. Final test.** Compare the stats and follower lists with the old tool,
