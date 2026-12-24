@@ -51,10 +51,29 @@
     <p id="chat-note" class="small"></p>
   </section>
 
-  <section id="ready" hidden>
-    <h1 id="ready-title"></h1>
-    <p>The game comes in the next step of this project.</p>
-    <button id="other" class="main">Pick another chat</button>
+  <section id="game" hidden>
+    <p id="count" class="small"></p>
+    <h1 id="question" tabindex="-1"></h1>
+    <p id="question-note" class="small" hidden></p>
+    <div id="options" class="list"></div>
+    <div id="slider" hidden>
+      <output id="value" for="range"></output>
+      <div class="row">
+        <button id="less" aria-label="Less">−</button>
+        <input type="range" id="range" aria-labelledby="question">
+        <button id="more" aria-label="More">+</button>
+      </div>
+      <button id="lock" class="main">Lock in my guess</button>
+    </div>
+    <div id="answer" role="status"></div>
+    <button id="next" class="main" hidden></button>
+  </section>
+
+  <section id="score" hidden>
+    <h1 id="total" tabindex="-1"></h1>
+    <ol id="review"></ol>
+    <button id="again" class="main">Play again</button>
+    <button id="other" class="plain">Pick another chat</button>
   </section>
 </main>
 <script type="module" src="js/app.js"></script>
