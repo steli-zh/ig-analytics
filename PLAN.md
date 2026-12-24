@@ -8,7 +8,7 @@ questions, and see correct stats.
 - [x] **1. Safe setup and fake data.** Git ignores zips and exports. A script
   makes fake exports with known answers.
   *Check: the fake zips exist, and Git ignores a test zip.*
-- [ ] **2. Reading and stats.** Move over the old tool's logic with the fixes
+- [x] **2. Reading and stats.** Move over the old tool's logic with the fixes
   below. Test it on a simple page in the browser.
   *Check: the results match `fake-data/expected.json`.*
 - [ ] **3. Upload and pick a chat, put online early.** Clear errors for HTML
