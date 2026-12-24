@@ -45,6 +45,15 @@ EXPECTED = {
             "them": {"утре": 24, "library": 16, "кафе": 0},
         },
         "active_days": 42,
+        "first_day": "2026-01-05",
+        "last_day": "2026-02-15",
+        "busiest_day": {"day": "2026-02-14", "messages": 6},
+        "weekdays": [28, 28, 28, 27, 27, 29, 26],  # Monday first
+        "months": [["2026-01", 125], ["2026-02", 68]],
+        "word_total": {"me": 318, "them": 388},
+        "emoji_total": {"me": 36, "them": 57},
+        "types": {"me": {"text": 89, "audio": 1, "sticker": 1},
+                  "them": {"text": 100, "photo": 1, "share": 1}},
         "longest_streak_days": 42,
     },
     "tie_chat": {"title": IVAN, "messages": {"me": 6, "them": 6}},
@@ -216,6 +225,9 @@ def check(path):
 
     count, starts, hours, emoji = Counter(), Counter(), Counter(), Counter()
     replies, words, days = {"me": [], "them": []}, {"me": Counter(), "them": Counter()}, set()
+    per_day, weekdays, months = Counter(), [0] * 7, Counter()
+    word_total, emoji_total = Counter(), Counter()
+    types = {"me": Counter(), "them": Counter()}
     previous = None
     for m in msgs:
         text = fix(m.get("content", ""))
@@ -227,13 +239,21 @@ def check(path):
         count[who] += 1
         hours[when.hour] += 1
         days.add(when.date())
+        per_day[when.date().isoformat()] += 1
+        weekdays[when.weekday()] += 1
+        months[when.strftime("%Y-%m")] += 1
+        kinds = {"photos": "photo", "audio_files": "audio", "sticker": "sticker", "share": "share"}
+        types[who][next((name for key, name in kinds.items() if key in m), "text")] += 1
         if previous is None or seconds - previous[1] > 6 * 3600:
             starts[who] += 1
         elif previous[0] != who:
             replies[who].append(seconds - previous[1])
         previous = (who, seconds)
         if "share" not in m:
-            words[who].update(re.findall(r"\w+", re.sub(r"https?://\S+", " ", text).lower()))
+            found_words = re.findall(r"\w+", re.sub(r"https?://\S+", " ", text).lower())
+            words[who].update(found_words)
+            word_total[who] += len(found_words)
+            emoji_total[who] += sum(text.count(e) for e in ["❤", "😂", "🇧🇬", "👍🏽", "👩‍💻"])
             for e, _ in EXPECTED["main_chat"]["top_emoji"]:
                 emoji[e] += text.count(e)
 
@@ -253,6 +273,14 @@ def check(path):
         "top_emoji": [list(pair) for pair in emoji.most_common()],
         "words": {who: {w: words[who][w] for w in want["words"][who]} for who in words},
         "active_days": len(days),
+        "first_day": min(per_day),
+        "last_day": max(per_day),
+        "busiest_day": dict(zip(("day", "messages"), per_day.most_common(1)[0])),
+        "weekdays": weekdays,
+        "months": [list(pair) for pair in sorted(months.items())],
+        "word_total": dict(word_total),
+        "emoji_total": dict(emoji_total),
+        "types": {who: dict(c) for who, c in types.items()},
         "longest_streak_days": longest,
     }
     problems = [f"{k}: expected {want[k]}, found {found[k]}" for k in want if found[k] != want[k]]

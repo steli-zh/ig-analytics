@@ -39,6 +39,15 @@ function checkMainChat(label, stats, want) {
     const counts = Object.fromEntries(Object.keys(want.words[who]).map(w => [w, stats.wordCount[who].get(w) || 0]));
     same(`${label}: word counts (${who})`, counts, want.words[who]);
   }
+  same(`${label}: messages per month`, stats.months, want.months);
+  same(`${label}: messages per weekday`, stats.weekdays, want.weekdays);
+  same(`${label}: first, last and busiest day`, [stats.firstDay, stats.lastDay, stats.busiestDay],
+    [want.first_day, want.last_day, want.busiest_day]);
+  same(`${label}: total words and emoji`, [stats.wordTotal, stats.emojiTotal], [want.word_total, want.emoji_total]);
+  for (const who of ['me', 'them']) {
+    const sorted = types => Object.entries(types).sort();
+    same(`${label}: photos, voice notes and more (${who})`, sorted(stats.types[who]), sorted(want.types[who]));
+  }
   same(`${label}: active days`, stats.activeDays, want.active_days);
   same(`${label}: longest streak`, stats.longestStreakDays, want.longest_streak_days);
 }
@@ -228,6 +237,8 @@ function checkSmallThings() {
     [gap.medianReplySeconds, gap.conversationStarts], [{ me: null, them: 21600 }, { me: 1, them: 1 }]);
   const clocks = chatStats({ messages: ['28', '29', '30'].map(d => at(`2026-03-${d}T10:00Z`, 'A')) }, 'A');
   same('Streak continues when the clocks change', clocks.longestStreakDays, 3);
+  const quiet = chatStats({ messages: [at('2025-11-10T10:00Z', 'A'), at('2026-02-10T10:00Z', 'A')] }, 'A');
+  same('Months without messages show as 0', quiet.months, [['2025-11', 1], ['2025-12', 0], ['2026-01', 0], ['2026-02', 1]]);
 }
 
 const summary = document.querySelector('#summary');

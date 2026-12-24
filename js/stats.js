@@ -37,9 +37,12 @@ export function chatStats(chat, me, { gapHours = 6 } = {}) {
   const starts = { me: 0, them: 0 };
   const replies = { me: [], them: [] };
   const words = { me: [], them: [] };
-  const emoji = [];
+  const emoji = { me: [], them: [] };
+  const types = { me: [], them: [] };
   const hours = new Array(24).fill(0);
-  const days = new Set();
+  const weekdays = new Array(7).fill(0); // Monday first
+  const months = new Map(); // "2026-01" -> messages
+  const days = new Map(); // day number since 1970 -> messages
   let previous = null;
 
   for (const m of chat.messages) {
@@ -47,7 +50,10 @@ export function chatStats(chat, me, { gapHours = 6 } = {}) {
     const time = new Date(m.ms); // in the time zone of this phone or laptop
     messages[who]++;
     hours[time.getHours()]++;
-    days.add(Date.UTC(time.getFullYear(), time.getMonth(), time.getDate()) / DAY);
+    weekdays[(time.getDay() + 6) % 7]++;
+    addOne(months, monthKey(time.getFullYear(), time.getMonth()));
+    addOne(days, Date.UTC(time.getFullYear(), time.getMonth(), time.getDate()) / DAY);
+    types[who].push(m.type);
 
     const silence = previous ? m.ms - previous.ms : Infinity;
     if (silence > gapHours * HOUR) starts[who]++;
@@ -55,20 +61,29 @@ export function chatStats(chat, me, { gapHours = 6 } = {}) {
     previous = { who, ms: m.ms };
 
     words[who].push(...wordsIn(m.text));
-    emoji.push(...emojiIn(m.text));
+    emoji[who].push(...emojiIn(m.text));
   }
 
   const wordCount = { me: countBy(words.me), them: countBy(words.them) };
   const most = Math.max(...hours);
+  const [busiestDay, busiestDayMessages] = ranked(days)[0];
   return {
     messages,
     conversationStarts: starts,
     medianReplySeconds: { me: median(replies.me), them: median(replies.them) }, // null: no replies
     hours,
+    weekdays,
+    months: everyMonth(months),
     busiestHour: { hour: hours.indexOf(most), messages: most },
-    topEmoji: ranked(countBy(emoji)),
+    topEmoji: ranked(countBy([...emoji.me, ...emoji.them])),
+    emojiTotal: { me: emoji.me.length, them: emoji.them.length },
+    types: { me: Object.fromEntries(countBy(types.me)), them: Object.fromEntries(countBy(types.them)) },
     wordCount, // every word, as Map(word -> times)
+    wordTotal: { me: words.me.length, them: words.them.length },
     topWords: { me: interesting(wordCount.me), them: interesting(wordCount.them) },
+    firstDay: isoDay(Math.min(...days.keys())),
+    lastDay: isoDay(Math.max(...days.keys())),
+    busiestDay: { day: isoDay(busiestDay), messages: busiestDayMessages },
     activeDays: days.size,
     longestStreakDays: longestStreak(days),
   };
@@ -86,10 +101,25 @@ export function followStats({ followers, following }) {
 }
 
 /* ---------- small helpers ---------- */
+const addOne = (counts, item) => counts.set(item, (counts.get(item) || 0) + 1);
 function countBy(list) {
   const counts = new Map();
-  for (const item of list) counts.set(item, (counts.get(item) || 0) + 1);
+  for (const item of list) addOne(counts, item);
   return counts;
+}
+const isoDay = day => new Date(day * DAY).toISOString().slice(0, 10);
+const monthKey = (year, month) => `${year}-${String(month + 1).padStart(2, '0')}`;
+
+// All months from first to last, so a quiet month shows as 0 instead of missing.
+function everyMonth(counts) {
+  const keys = [...counts.keys()].sort();
+  const list = [];
+  let [year, month] = keys[0].split('-').map(Number);
+  for (let key = keys[0]; key <= keys.at(-1); key = monthKey(year, month - 1)) {
+    list.push([key, counts.get(key) || 0]);
+    if (++month > 12) { month = 1; year++; }
+  }
+  return list;
 }
 const ranked = counts => [...counts].sort((a, b) => b[1] - a[1]);
 const interesting = counts => ranked(counts).filter(([word]) => !isCommonWord(word)).slice(0, 30);
@@ -103,7 +133,7 @@ function median(list) {
 
 function longestStreak(days) {
   let best = 0, run = 0;
-  for (const day of [...days].sort((a, b) => a - b)) {
+  for (const day of [...days.keys()].sort((a, b) => a - b)) {
     run = days.has(day - 1) ? run + 1 : 1;
     best = Math.max(best, run);
   }
