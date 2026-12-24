@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Privacy: this rule makes the browser block the page from sending data anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Guess Your Chat</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <section id="home">
+    <h1>How well do you know your chats?</h1>
+    <p>Upload your Instagram export, pick a chat and guess your own stats.</p>
+    <p class="note">🔒 Your chats stay on this device. Nothing is uploaded to a server.</p>
+
+    <input type="file" id="file" accept=".zip,application/zip,application/x-zip-compressed" multiple hidden>
+    <button id="choose" class="main">Choose your zip</button>
+    <p class="small">Got several zips from Instagram? Choose them all together.</p>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <details>
+      <summary>How do I get the zip?</summary>
+      <ol>
+        <li>In Instagram, open Settings → Accounts Center → Your information and permissions → Export your information.</li>
+        <li>Create an export to your device. Include Messages, Followers and following, and Personal information.</li>
+        <li>Choose <b>JSON</b> as the format, and <b>All time</b> as the date range.</li>
+        <li>Wait for Instagram's email, then download the zip. Do not unzip it.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section id="reading" hidden>
+    <h1>Reading your chats…</h1>
+    <progress id="progress" max="1" value="0" aria-label="Reading progress"></progress>
+    <p class="small">Photos and videos are skipped.</p>
+  </section>
+
+  <section id="me" hidden>
+    <h1>Which one is you?</h1>
+    <div id="names" class="list"></div>
+  </section>
+
+  <section id="chats" hidden>
+    <h1>Pick a chat</h1>
+    <input type="search" id="search" placeholder="Search by name" aria-label="Search by name">
+    <div id="chat-list" class="list"></div>
+    <p id="chat-note" class="small"></p>
+  </section>
+
+  <section id="ready" hidden>
+    <h1 id="ready-title"></h1>
+    <p>The game comes in the next step of this project.</p>
+    <button id="other" class="main">Pick another chat</button>
+  </section>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
