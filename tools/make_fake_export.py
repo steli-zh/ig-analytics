@@ -5,6 +5,9 @@ Run:  python tools/make_fake_export.py
 Writes to fake-data/:
   fake-export-full.zip         4 chats + followers + profile + some fake media
   fake-export-single-chat.zip  1 chat, no follower data, no profile
+  fake-export-html.zip         wrong format, the website must explain what to do
+  fake-export-part-1.zip       the full export split in two, to upload together
+  fake-export-part-2.zip
   expected.json                the right answers, used later by the tests
 
 The answers in EXPECTED are worked out by hand from the plan in main_chat().
@@ -165,6 +168,22 @@ def write_zip(name, chats, extra_json=None, media=0):
     return path
 
 
+def write_html_zip():
+    """What you get when you choose HTML instead of JSON."""
+    with zipfile.ZipFile(OUT / "fake-export-html.zip", "w") as z:
+        z.writestr(zipfile.ZipInfo("your_instagram_activity/messages/inbox/mariyatestova_1000000001/message_1.html",
+                                   (2026, 2, 16, 12, 0, 0)), "<html><body>fake chat</body></html>")
+
+
+def split_zip(path):
+    """Put every second file in part 1 and the others in part 2, like a large export."""
+    with zipfile.ZipFile(path) as whole:
+        for part in (1, 2):
+            with zipfile.ZipFile(OUT / f"fake-export-part-{part}.zip", "w", zipfile.ZIP_DEFLATED) as z:
+                for info in whole.infolist()[part - 1::2]:
+                    z.writestr(info, whole.read(info))
+
+
 def follow_files():
     stamp = 1760000000
     url = "https://www.instagram.com/"
@@ -265,6 +284,9 @@ def main():
     single = write_zip("fake-export-single-chat.zip", [maria])
     check(full)
     check(single)
+    write_html_zip()
+    split_zip(full)
+    print("OK  fake-export-html.zip, fake-export-part-1.zip, fake-export-part-2.zip")
     (OUT / "expected.json").write_text(
         json.dumps(EXPECTED, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     print("OK  expected.json")
