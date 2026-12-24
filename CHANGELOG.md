@@ -1,5 +1,39 @@
 # Changelog
 
+## Step 11: Deeper trends, language
+
+**What changed**
+- New "Deeper trends" button on the stats page. The first section shows which
+  languages each person writes in, with examples.
+- Bulgarian is found in Cyrillic and in Latin letters. "няма", "nqma" and "nyama"
+  count as one word. English words and real numbers are not converted.
+- Handles word endings, stretched words, common typos and mixed messages. Words
+  and messages can be "not sure".
+- The word lists moved from `js/text.js` to one file per language in `js/words/`,
+  with more words. "Favourite words" and the game work as before.
+- 26 new checks.
+
+**Why**
+- The next trends need to know the language of each word.
+- The work runs in a Web Worker, so the page does not freeze: 120,000 messages
+  take about 2 seconds on a laptop.
+- A normal worker would not be covered by the page's rule against sending data.
+  This one is started in a way that is, and sending from it was tested: blocked.
+
+**Known limits**
+- On 49 invented messages it was not tuned on, 45 were right at first, with no
+  mistakes in Bulgarian and English. Real chats have more slang, so expect more.
+- One short Bulgarian word inside an English message is not noticed ("abe this
+  is so funny").
+- Some Latin spellings are unclear: "ste" can be "ще" or "сте".
+- Close languages can be confused, such as short Russian messages with Bulgarian.
+- The date slicer does not change the deeper trends yet.
+
+**How to test**
+- Tests page: "All 124 tests passed".
+- Website: `fake-data/fake-export-full.zip`, Мария Тестова, "Skip to the stats",
+  "Deeper trends". You should see 61 and 66 messages in Cyrillic.
+
 ## Step 10: Date slicer
 
 **What changed**

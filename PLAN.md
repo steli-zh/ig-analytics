@@ -32,6 +32,43 @@ questions, and see correct stats.
   chat stats. The game still uses all dates.
   *Check: a part of the fake chat gives the known numbers.*
 
+### Deeper trends
+
+One section at a time, on the "Deeper trends" screen. Details below.
+
+- [x] **11. Language.** Per word and message; Bulgarian in both spellings.
+- [ ] **12. Balance.** Who starts and ends, message and word share,
+  double-texting, questions asked and answered.
+- [ ] **13. Timing.** Reply time by person, hour and weekday, long silences and
+  who broke them, with and without likely sleep hours.
+- [ ] **14. Language switching and style.** When each person switches, signature
+  words and emoji, shared phrases and who used them first, growing alike.
+- [ ] **15. Warmth.** Affection, thanks, compliments, apologies, support, plans,
+  nicknames, and how each changes.
+- [ ] **16. Friction.** Insults, blame, "always/never", pressure, guilt-tripping,
+  controlling questions, repeated unanswered questions, time back to normal.
+  Each with a possible innocent explanation and a "not relevant" button.
+- [ ] **17. Topics.** Frequent topics by period, which appeared or faded.
+- [ ] **18. Change over time, and the 5 most unusual findings** for this chat,
+  compared with its own baseline. Shown first on the screen.
+
+## Deeper trends details
+
+- Only one-to-one Instagram chats. WhatsApp and groups can come later.
+- No AI model and no external service: word lists and counting, in a Web Worker.
+- Every finding shows numbers, dates, sample size, confidence (low, medium,
+  high) and the messages behind it. Too little data: "not enough data".
+- Always both people, and positive patterns too.
+- Describe behaviour, never personality. No diagnoses, lie detection, cheating
+  predictions or "toxicity score".
+- Word trends only for Bulgarian and English. Other languages: only counts and
+  times, and the page says so.
+- "Not relevant" is forgotten when the page closes, because nothing is stored.
+- Sarcasm cannot be found reliably. Lower the confidence when there are hints.
+- Negation ("не", "няма", "not") matters from step 15.
+- Tests with invented chats: Cyrillic, Latin letters, English, mixed, an
+  unsupported language, sarcasm and negation.
+
 ## Step 6 details: Followers page
 
 **On the page**
