@@ -1,5 +1,43 @@
 # Changelog
 
+## Step 17: Topics
+
+**What changed**
+- New "Topics" section on the "Deeper trends" screen, before "Warmth": the
+  biggest topics and who writes about them, with example messages.
+- By period: the 3 biggest topics and the words that stand out. Periods are
+  weeks, months, 3 months, half-years or years, depending on the chat's length.
+- "Appeared" and "Faded": topics and words that are much more common in one half
+  of the messages, with the first or last date.
+- 18 topics in Bulgarian and English in `js/words/`, easy to edit.
+- Fixed: "вечер" and "вечеря", "сладка" and "сладкиш" are now different words.
+- `tools/make_fake_trends.py` now also has exams, then the sea.
+- 16 new checks.
+
+**Why**
+- To see what the chat is about, and how that changed.
+
+**How it counts**
+- A message has a topic when it has a word from that topic's list. One message
+  can have several topics. Guesses about typos do not count.
+- A period needs 30 messages with words, else "not enough data".
+- Appeared or faded: 10 or more messages in one half, on 3 or more days, 3 times
+  more often than in the other half, and unlikely by chance.
+- Words that are in no list can also stand out, for example names of places.
+
+**Known limits**
+- On new invented messages: 33 of 35 were found, and 0 of 60 everyday ones got a
+  wrong topic. Real chats have more slang, so expect more misses.
+- A word can have another meaning: "не работи" counts as Work.
+- Stickers, photos and voice messages have no words, so no topic.
+- "Appeared" can be a season, like the sea in summer.
+- Only Bulgarian and English.
+
+**How to test**
+- Tests page: "All 213 tests passed".
+- Website: run `python tools/make_fake_trends.py`, then open
+  `fake-data/fake-export-trends.zip`, "Deeper trends", "Topics".
+
 ## Step 16: Friction
 
 **What changed**

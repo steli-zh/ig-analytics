@@ -3,7 +3,8 @@
 Run:  python tools/make_fake_trends.py
 
 Writes fake-data/fake-export-trends.zip: one chat of 24 days with Мария Тестова.
-Every 4th day has an argument, so there are 6. Expected on the Friction card (you, Мария):
+Every 4th day has an argument, so there are 6. Expected on the screen (you, Мария):
+  Topics: "School and exams" faded, "Travel" appeared, 12 messages each.
   Harsh words 0 and 6, Blame 6 and 0, "Always" and "never" 6 and 0, Asks again 6 and 0, 6 tense moments, 6 jokes left out.
 """
 from datetime import datetime, timedelta
@@ -29,6 +30,9 @@ def trends_chat():
     for d in range(24):
         noon = datetime(2026, 1, 5 + d, 12, 0, tzinfo=SOFIA_WINTER)
         day = NORMAL + (JOKE if d % 4 == 1 else [])
+        # Exams in the first half, the sea in the second half.
+        topic = ("Имам изпит по математика", "Уча за изпита в университета") if d < 12 else ("Резервирах хотел на морето", "Морето и плажа ме чакат")
+        day = day + [(45, ME, topic[d % 2])]
         msgs += [message(who, noon + timedelta(minutes=m), text) for m, who, text in day]
         if d % 4 == 0:
             msgs += [message(who, noon + timedelta(hours=6, minutes=m), text) for m, who, text in ARGUMENT]
