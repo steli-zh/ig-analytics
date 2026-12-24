@@ -34,7 +34,7 @@ export async function showTrends(chat, me) {
   $('trends-progress').hidden = true;
   $('trends-status').textContent = trends ? '' : 'Something went wrong while reading this chat.';
   if (trends) $('trends-results').append(languageCard(trends.language, chat.them), balanceCard(trends.balance, chat.them), timingCard(trends.timing, chat.them),
-    switchingCard(trends.switching, chat.them), styleCard(trends.style, chat.them));
+    switchingCard(trends.switching, chat.them), styleCard(trends.style, chat.them), warmthCard(trends.warmth, chat.them));
 }
 
 // The worker starts from code made by this page, not from a file. Only then does the page's privacy rule
@@ -186,6 +186,7 @@ const SWITCHING = {
   switched: ['Switches language', 'A message in another language than their own message before it, in the same conversation. Messages with fewer than 2 clear words, or in mixed languages, are left out.', 'messages', 'Show switches'],
   followed: ['Follows the other person', 'When both wrote before the switch: it was to the language the other person had just used.', 'switches', 'Show examples'],
   funny: ['Switches with a laugh', 'The message with the new language also has laughter, like "haha" or 😂.', 'switches', 'Show examples'],
+  affection: ['Switches with affection', 'The message with the new language also has affection, a heart or a nickname (see Warmth).', 'switches', 'Show examples'],
 };
 
 function switchingCard(switching, them) {
@@ -201,9 +202,9 @@ function switchingCard(switching, them) {
       card.append(el('div', 'language', el('h3', '', title), el('p', 'small', `Not enough data: needs 10 ${unit} from each person, you have ${number(of.me)} and ${them} has ${number(of.them)}.`)));
       continue;
     }
-    const percent = who => `${usual.of[who] ? Math.round((100 * usual.n[who]) / usual.of[who]) : 0}%`;
+    const usually = who => `${usual.of[who] ? Math.round((100 * usual.n[who]) / usual.of[who]) : 0}%`;
     card.append(row(title, n, of, them, button, examples, { rate: true, notes: [meaning,
-      usual && `Laughter in messages without a switch: you ${percent('me')}, ${them} ${percent('them')}.`, `${number(sample)} ${unit} · ${confidence} confidence`] }));
+      usual && `In messages without a switch: you ${usually('me')}, ${them} ${usually('them')}.`, `${number(sample)} ${unit} · ${confidence} confidence`] }));
   }
   return card;
 }
@@ -257,18 +258,64 @@ function alikeParts({ confidence, size, needed, trend, parts }) {
     }))];
 }
 
+/* ---------- warmth ---------- */
+const WARMTH = {
+  hearts: ['Hearts and kisses', 'Emoji like ❤️ 😘 🥰.'],
+  affection: ['Affection', 'Like "обичам те", "липсваш ми", "hugs".'],
+  nicknames: ['Nicknames', 'Like "мило" or "babe", only when used to call somebody.'],
+  thanks: ['Thanks', 'Like "благодаря", "мерси", "thank you".'],
+  praise: ['Compliments and praise', 'Like "много си сладка", "браво", "proud of you".'],
+  support: ['Support', 'Like "ще се справиш", "успех", "take care".'],
+  plans: ['Plans', 'Like "да се видим", "wanna go". We cannot know if they happened.'],
+  apologies: ['Apologies', 'Like "извинявай", "сори", "my bad".'],
+};
+
+function warmthCard({ enough, of, middle, kinds, names, sarcastic }, them) {
+  const card = el('div', 'card', el('h2', '', 'Warmth'));
+  if (!enough) {
+    card.append(el('p', '', `Not enough data. This needs 30 messages with words or emoji from each person, you have ${number(of.me)} and ${them} has ${number(of.them)}.`));
+    return card;
+  }
+  card.append(el('p', 'small', 'How many of each person\'s messages have it. Bars compare the two of you.'), legend(them));
+  for (const [key, [title, meaning]] of Object.entries(WARMTH)) {
+    const { n, sample, confidence, change, examples } = kinds[key];
+    if (!confidence) {
+      card.append(el('div', 'language', el('h3', '', title), el('p', 'small', `${meaning} Not enough data: needs 10 messages, found ${sample}.`)));
+      continue;
+    }
+    const used = key === 'nicknames' && ['me', 'them'].filter(who => names[who].length)
+      .map(who => `${name(who, them)}: ${names[who].map(([word, times]) => `${word} (${number(times)})`).join(', ')}`).join('. ');
+    card.append(row(title, n, of, them, 'Show examples', examples, { rate: true, compare: true,
+      notes: [meaning, used, changeText(change, middle, them), `${number(sample)} messages · ${confidence} confidence`] }));
+  }
+  if (sarcastic.n) card.append(quotes(`${number(sarcastic.n)} left out, maybe sarcastic`, sarcastic.examples, them));
+  card.append(el('p', 'small', 'Found with word lists for Bulgarian and English, so some messages are missed and some are wrong. Fewer warm words does not mean less warmth: people show it in different ways, and also outside this chat.'));
+  return card;
+}
+
+const CHANGE = { more: 'more often', less: 'less often', same: 'about the same' };
+function changeText(change, middle, them) {
+  const parts = ['me', 'them'].filter(who => change[who]).map(who =>
+    `${who === 'me' ? 'you' : them} ${CHANGE[change[who].trend]} (${percent(change[who].from)} → ${percent(change[who].to)})`);
+  return parts.length ? `Second half of the chat, from ${day(middle)}: ${parts.join(', ')}.` : '';
+}
+
 /* ---------- shared parts ---------- */
+// Small numbers need a decimal: 0.4%, 2.3%, 14%.
+const percent = share => `${share && share < 0.1 ? Math.max(0.1, 100 * share).toFixed(1) : Math.round(100 * share)}%`;
 const legend = them => el('p', 'legend', el('span', '', el('i', 'me'), 'You'), el('span', '', el('i', 'them'), them));
 
 // One bar for each person: n out of "of". Each example is a list of messages that belong together.
-function row(title, n, of, them, button, examples, { notes = [], rate } = {}) {
+function row(title, n, of, them, button, examples, { notes = [], rate, compare } = {}) {
+  const shares = Object.fromEntries(['me', 'them'].map(who => [who, of[who] ? n[who] / of[who] : 0]));
+  const full = compare ? Math.max(shares.me, shares.them) || 1 : 1; // the width of a full bar
   const bar = who => {
-    const share = of[who] ? n[who] / of[who] : 0;
+    const share = shares[who];
     const fill = el('i', who);
-    fill.style.width = `${100 * share}%`;
-    const percent = share && share < 0.01 ? '<1%' : `${Math.round(100 * share)}%`;
+    fill.style.width = `${(100 * share) / full}%`;
+    const label = compare ? percent(share) : share && share < 0.01 ? '<1%' : `${Math.round(100 * share)}%`;
     return el('div', rate ? 'share rate' : 'share', el('span', 'sr', who === 'me' ? 'You:' : `${them}:`), el('div', 'rail', fill),
-      el('b', '', percent), el('span', '', rate ? `${number(n[who])}/${number(of[who])}` : number(n[who])));
+      el('b', '', label), el('span', '', rate ? `${number(n[who])}/${number(of[who])}` : number(n[who])));
   };
   return el('div', 'language', el('h3', '', title), ...notes.filter(Boolean).map(text => el('p', 'small', text)), bar('me'), bar('them'),
     examples.length ? quotes(button, examples, them) : '');
