@@ -39,7 +39,7 @@ One section at a time, on the "Deeper trends" screen. Details below.
 - [x] **11. Language.** Per word and message; Bulgarian in both spellings.
 - [x] **12. Balance.** Who starts and ends, message and word share,
   double-texting, questions asked and answered.
-- [ ] **13. Timing.** Reply time by person, hour and weekday, long silences and
+- [x] **13. Timing.** Reply time by person, hour and weekday, long silences and
   who broke them, with and without likely sleep hours.
 - [ ] **14. Language switching and style.** When each person switches, signature
   words and emoji, shared phrases and who used them first, growing alike.

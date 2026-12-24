@@ -1,5 +1,41 @@
 # Changelog
 
+## Step 13: Timing
+
+**What changed**
+- New "Timing" section on the "Deeper trends" screen: usual reply time for each
+  person, by time of day and by weekday, with example replies.
+- A switch shows the reply times for all hours, or without likely sleep hours.
+- Who writes first after a silence of a day or more, and the 5 longest silences
+  with the messages before and after.
+- 15 new checks.
+
+**Why**
+- A message at midnight answered at 5 in the morning says more about sleep than
+  about the chat, so both versions can be compared.
+
+**How it counts**
+- Reply time is the median, as in the stats: half of the replies are faster.
+  After more than 6 hours it is a new conversation, not a reply.
+- Likely sleep: the 8 hours when a person writes least, starting between 21:00
+  and 04:00. It needs 50 messages, and at most 10% of them in those hours.
+- "Without sleep" leaves out every reply where the wait touched those hours. Its
+  confidence is never "high", because the hours are a guess.
+- Fewer than 10 replies or silences: "not enough data".
+
+**Known limits**
+- One sleep time per person for the whole chat. Shift work, holidays and
+  weekends are not noticed.
+- Hours are in the time zone of this device. For somebody in another time zone,
+  their sleep hours look moved, or are not found.
+- Double-texting in "Balance" still counts nights.
+- Calls and reactions do not end a silence.
+
+**How to test**
+- Tests page: "All 150 tests passed".
+- Website: `fake-data/fake-export-full.zip`, Мария Тестова, "Skip to the stats",
+  "Deeper trends", "Timing". Usual reply time: 2 min and 8 min.
+
 ## Step 12: Balance
 
 **What changed**
