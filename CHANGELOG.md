@@ -1,5 +1,25 @@
 # Changelog
 
+## Step 7, part 1: Design of the question screen (waiting for approval)
+
+**What changed**
+- The question screen looks like a chat: answers are speech bubbles, and each
+  question has its own bold colour.
+- "Typing" dots show for about a second before the real answer appears.
+- Number questions mark the right answer on the slider.
+- The bars at the top fill up with the points of each question.
+- 100 points gives a small burst of bubbles.
+- The other screens are not styled yet. The game rules did not change.
+
+**Why**
+- One screen is approved first, so the style can change before it is used everywhere.
+- Animations turn off for people who chose less motion on their device.
+
+**How to test**
+- Tests page: "All 93 tests passed".
+- Website: choose `fake-data/fake-export-full.zip`, then "Play the game", and
+  answer all ten questions.
+
 ## Step 6: Followers page
 
 **What changed**
