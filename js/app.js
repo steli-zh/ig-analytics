@@ -1,6 +1,7 @@
 // Runs the page: Home > Reading > Which one is you? > Pick a chat > Game > Score.
 import { hourLabel, makeQuestions, points } from './game.js';
 import { ExportError, readExport } from './read-export.js';
+import { drawStats } from './stats-page.js';
 import { chatStats, guessMe, playableChats, possibleMe } from './stats.js';
 
 const $ = id => document.getElementById(id);
@@ -185,6 +186,7 @@ function showScore() {
     li.append(b, paragraph(`Your guess: ${guessLabel(q, guess)}. Answer: ${q.reveal} +${won}`));
     return li;
   }));
+  drawStats($('stats'), game.stats, game.them);
 }
 $('again').addEventListener('click', () => {
   startGame(game.them, game.stats);

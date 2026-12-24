@@ -125,7 +125,7 @@ function slider(answer, random) {
   return { min: 0, max: Math.ceil(end / round) * round, step: Math.max(1, 10 ** (digits - 2)) };
 }
 
-function duration(seconds) {
+export function duration(seconds) {
   if (seconds < 60) return `${Math.round(seconds)} sec`;
   if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
   return `${(seconds / 3600).toFixed(1)} hours`;
