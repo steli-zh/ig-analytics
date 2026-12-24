@@ -2,6 +2,7 @@
 import { el } from './dom.js';
 import { duration } from './game.js';
 import { showEmoji } from './text.js';
+import { tenseMoments } from './friction.js';
 import { findTrends } from './trends.js';
 
 const $ = id => document.getElementById(id);
@@ -34,7 +35,8 @@ export async function showTrends(chat, me) {
   $('trends-progress').hidden = true;
   $('trends-status').textContent = trends ? '' : 'Something went wrong while reading this chat.';
   if (trends) $('trends-results').append(languageCard(trends.language, chat.them), balanceCard(trends.balance, chat.them), timingCard(trends.timing, chat.them),
-    switchingCard(trends.switching, chat.them), styleCard(trends.style, chat.them), warmthCard(trends.warmth, chat.them));
+    switchingCard(trends.switching, chat.them), styleCard(trends.style, chat.them), warmthCard(trends.warmth, chat.them),
+    frictionCard(trends.friction, messages, chat));
 }
 
 // The worker starts from code made by this page, not from a file. Only then does the page's privacy rule
@@ -187,6 +189,7 @@ const SWITCHING = {
   followed: ['Follows the other person', 'When both wrote before the switch: it was to the language the other person had just used.', 'switches', 'Show examples'],
   funny: ['Switches with a laugh', 'The message with the new language also has laughter, like "haha" or 😂.', 'switches', 'Show examples'],
   affection: ['Switches with affection', 'The message with the new language also has affection, a heart or a nickname (see Warmth).', 'switches', 'Show examples'],
+  friction: ['Switches with friction', 'The message with the new language is also in Friction, at the end of this page.', 'switches', 'Show examples'],
 };
 
 function switchingCard(switching, them) {
@@ -293,6 +296,102 @@ function warmthCard({ enough, of, middle, kinds, names, sarcastic }, them) {
   return card;
 }
 
+/* ---------- friction ---------- */
+// Title, what it means, and an innocent explanation.
+const FRICTION = {
+  insults: ['Harsh words', 'Like "много си глупава", "млъкни", "you are so annoying".', 'Close people often say this as a joke, or in a bad moment they regret.'],
+  blame: ['Blame', 'Like "заради теб", "ти си виновен", "your fault".', 'It can be about something small, or said as thanks or as a joke.'],
+  absolutes: ['"Always" and "never"', 'Like "ти винаги", "you never".', 'People often say "always" when they mean "often", and it can be about something nice.'],
+  pressure: ['Pressure to answer or act', 'Like "отговори ми", "last chance", "pick up the phone".', 'It can be urgent for a good reason, like a meeting, a ticket or worry.'],
+  guilt: ['Talk about not caring', 'Like "не ти пука", "if you loved me".', 'It can be an honest way to say "I feel hurt".'],
+  asking: ['Asks where, who or with whom', 'Like "с кого си", "къде беше", "who is he".', 'Mostly this is normal interest, planning or worry.'],
+  repeated: ['Asks again without a reply', 'Two or more questions in a row, at least 10 minutes apart, with no reply between them.', 'The other person can be asleep, at work, driving or without internet.'],
+};
+const MIN_FLAGS = 5, AT_ONCE = 5;
+const ignoredIn = new WeakMap(); // chat -> what the user marked "Not relevant". Only in memory: gone when the page closes.
+
+function frictionCard({ of, kinds, jokes, kindMessages }, messages, chat) {
+  const { them } = chat;
+  const card = el('div', 'card', el('h2', '', 'Friction'));
+  if (Math.min(of.me, of.them) < 30) {
+    card.append(el('p', '', `Not enough data. This needs 30 messages with words or emoji from each person, you have ${number(of.me)} and ${them} has ${number(of.them)}.`));
+    return card;
+  }
+  if (!ignoredIn.has(chat)) ignoredIn.set(chat, new Set());
+  const ignored = ignoredIn.get(chat);
+  const open = new Set(), shown = {};
+  const body = el('div');
+  const list = places => places.map(i => messages[i]);
+  const left = kind => kinds[kind].filter(f => !ignored.has(`${kind} ${f.i}`));
+
+  // A group of flags that can be opened. Every flag has its own button.
+  const flags = (key, title, items, draw) => {
+    const box = quotes(title, [], them);
+    box.dataset.key = key;
+    box.open = open.has(key);
+    box.addEventListener('toggle', () => (box.open ? open.add(key) : open.delete(key)));
+    const some = items.slice(0, shown[key] || AT_ONCE);
+    box.append(...some.map(item => {
+      const button = el('button', 'link', 'Not relevant');
+      button.addEventListener('click', () => { ignored.add(item.key); redraw(key); });
+      return el('div', 'example', ...draw(item), button);
+    }));
+    if (some.length < items.length) {
+      const more = el('button', 'link', `Show more (${number(items.length - some.length)} left)`);
+      more.addEventListener('click', () => { shown[key] = some.length + AT_ONCE; redraw(key, some.length); });
+      box.append(more);
+    }
+    return box;
+  };
+
+  // focus: the group that was used. The keyboard and screen readers stay where they were.
+  const redraw = (key, at = 0) => {
+    const parts = Object.entries(FRICTION).map(([kind, [title, meaning, innocent]]) => {
+      const now = left(kind);
+      if (now.length < MIN_FLAGS) return el('div', 'language', el('h3', '', title), el('p', 'small', `${meaning} Not enough data for a pattern: needs ${MIN_FLAGS}, found ${now.length}.`));
+      const n = { me: now.filter(f => f.who === 'me').length, them: now.filter(f => f.who === 'them').length };
+      const block = row(title, n, of, them, '', [], { rate: true, compare: true,
+        notes: [meaning, `Possible innocent explanation: ${innocent}`, `${number(now.length)} times · ${now.length < 30 ? 'low' : 'medium'} confidence`] });
+      block.append(flags(kind, 'Show messages, newest first', now.map(f => ({ ...f, key: `${kind} ${f.i}` })).reverse(), f => list(f.list).map(m => quote(m, them))));
+      return block;
+    });
+    const still = Object.fromEntries(Object.keys(kinds).map(kind => [kind, left(kind)]));
+    const moments = tenseMoments(messages, still, kindMessages).map(m => ({ ...m, key: `moment ${m.list[0]}` })).filter(m => !ignored.has(m.key));
+    parts.push(...momentParts(moments, messages, them, flags));
+    if (jokes.length) parts.push(quotes(`${number(jokes.length)} left out, probably jokes or kind`, jokes.slice(-AT_ONCE).reverse().map(list), them));
+    if (ignored.size) {
+      const undo = el('button', 'link', `Bring back ${number(ignored.size)} marked "Not relevant"`);
+      undo.addEventListener('click', () => { ignored.clear(); redraw(); card.querySelector('h2').focus(); });
+      parts.push(undo);
+    }
+    body.replaceChildren(...parts);
+    const box = key && [...body.querySelectorAll('details')].find(d => d.dataset.key === key);
+    if (box) (box.querySelectorAll('.example button')[at] || box.querySelector('summary')).focus();
+    else if (key) card.querySelector('h2').focus({ preventScroll: true }); // the group is gone, it had too few left
+  };
+
+  card.querySelector('h2').tabIndex = -1;
+  card.append(el('p', 'small', 'Messages that can feel hard. This describes messages, not people: it cannot see tone, jokes or what happened outside the chat. Press "Not relevant" to leave one out. That is forgotten when you close the page.'),
+    legend(them), body, el('p', 'small', 'Found with word lists for Bulgarian and English, so some messages are missed and some are wrong. Percent of each person\'s messages. Bars compare the two of you.'));
+  redraw();
+  return card;
+}
+
+function momentParts(moments, messages, them, flags) {
+  const parts = [el('h3', '', 'Tense moments'), el('p', 'small',
+    '3 or more hard messages, each within 2 hours of the one before. "Back to normal" is 10 messages in a row without one, from both of you.')];
+  if (!moments.length) return [...parts, el('p', 'small', 'None found in this chat.')];
+  const waits = moments.map(m => m.calm).filter(ms => ms !== null).sort((a, b) => a - b);
+  if (waits.length >= MIN_FLAGS) parts.push(el('p', 'small', `Usually back to normal after ${wait(waits[waits.length >> 1])}. ${number(waits.length)} moments · low confidence`));
+  return [...parts, flags('moments', `Show ${number(moments.length)}, newest first`, [...moments].reverse(), ({ list, calm, kind }) => [
+    el('p', 'small', `${day(messages[list[0]].ms)}: ${list.length} messages. ${calm === null ? 'The chat ends before it is back to normal.' : `Back to normal after ${wait(calm)}.`}`),
+    ...list.slice(0, 6).map(i => quote(messages[i], them)),
+    kind ? el('p', 'small', `First kind message after it: ${name(kind.who, them)}, after ${wait(kind.wait)}.`) : '',
+    ...(kind ? [quote(messages[kind.i], them)] : []),
+  ])];
+}
+const wait = ms => (ms < 48 * 3600000 ? duration(ms / 1000) : `${number(Math.floor(ms / (24 * 3600000)))} days`);
+
 const CHANGE = { more: 'more often', less: 'less often', same: 'about the same' };
 function changeText(change, middle, them) {
   const parts = ['me', 'them'].filter(who => change[who]).map(who =>
@@ -320,6 +419,6 @@ function row(title, n, of, them, button, examples, { notes = [], rate, compare }
   return el('div', 'language', el('h3', '', title), ...notes.filter(Boolean).map(text => el('p', 'small', text)), bar('me'), bar('them'),
     examples.length ? quotes(button, examples, them) : '');
 }
-const quotes = (title, examples, them) => el('details', '', el('summary', '', title), ...examples.map(list => el('div', 'example', ...list.map(m =>
-  el('p', `quote ${m.who}`, el('span', 'small', `${m.who === 'me' ? 'You' : them}, ${day(m.ms)}, ${clock(m.ms)}`), m.text || `(${m.type || 'no text'})`)))));
+const quotes = (title, examples, them) => el('details', '', el('summary', '', title), ...examples.map(list => el('div', 'example', ...list.map(m => quote(m, them)))));
+const quote = (m, them) => el('p', `quote ${m.who}`, el('span', 'small', `${m.who === 'me' ? 'You' : them}, ${day(m.ms)}, ${clock(m.ms)}`), m.text || `(${m.type || 'no text'})`);
 const clock = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
