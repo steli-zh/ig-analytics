@@ -6,7 +6,7 @@ const QUESTIONS = 10;
 const MIN_WORD_COUNT = 3; // a word said once or twice is not worth asking about
 
 /**
- * Make the questions for one game. Uses chatStats() and followStats() from stats.js.
+ * Make the questions for one game. All questions are about the chat, from chatStats() in stats.js.
  * A question without a fair answer (a tie, or missing data) is replaced by a spare one.
  * Very small chats can run out of spares, and then the game is shorter.
  *
@@ -14,21 +14,21 @@ const MIN_WORD_COUNT = 3; // a word said once or twice is not worth asking about
  *   type "choice": options [{ value, label }] and answer, or
  *   type "number": min, max, step, answer, unit, and "hour: true" for the hour question
  */
-export function makeQuestions({ stats, follow, them, random = Math.random }) {
-  const tools = { stats, follow, them, random };
+export function makeQuestions({ stats, them, random = Math.random }) {
+  const tools = { stats, them, random };
   const myWords = wordQuestions('me', tools);
-  const spares = [...myWords.slice(2), ...wordQuestions('them', tools), ...dayQuestions(tools)];
+  const spares = [...myWords.slice(3), ...wordQuestions('them', tools), ...dayQuestions(tools)];
   const planned = [
     whoSendsMore(tools),
     howManySent('me', tools),
     howManySent('them', tools),
     myWords[0],
     myWords[1],
+    myWords[2],
     busiestHour(tools),
     topEmoji(tools),
     whoRepliesFaster(tools),
     whoStartsMore(tools),
-    followsBack(tools),
   ];
   return planned.map(question => question || spares.shift()).filter(Boolean).slice(0, QUESTIONS);
 }
@@ -104,18 +104,6 @@ function whoStartsMore({ stats: { conversationStarts: { me, them: theirs } }, th
     reveal: `You started ${number(me)}, ${them} started ${number(theirs)}.` };
 }
 
-function followsBack({ follow, random }) {
-  if (!follow) return null;
-  // First choose yes or no, then an account. Otherwise "yes" is nearly always right for some players.
-  const groups = [['yes', follow.followBack], ['no', follow.notFollowingBack]].filter(([, names]) => names.length);
-  const [answer, names] = pick(groups, random);
-  const user = `@${pick(names, random)}`;
-  return { type: 'choice', text: `Does ${user} follow you back?`, answer,
-    options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }],
-    note: 'Based on your export. If you did not choose All time, some people may be missing.',
-    reveal: answer === 'yes' ? `Yes, ${user} follows you back.` : `No, ${user} does not follow you back.` };
-}
-
 function dayQuestions({ stats: { longestStreakDays, activeDays }, random }) {
   const list = [];
   if (longestStreakDays >= 3) list.push({ type: 'number', ...slider(longestStreakDays, random), answer: longestStreakDays, unit: 'days',
@@ -143,7 +131,6 @@ function duration(seconds) {
   return `${(seconds / 3600).toFixed(1)} hours`;
 }
 
-const pick = (list, random) => list[Math.floor(random() * list.length)];
 function shuffle(list, random) {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {

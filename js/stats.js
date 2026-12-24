@@ -74,7 +74,7 @@ export function chatStats(chat, me, { gapHours = 6 } = {}) {
   };
 }
 
-/** Who follows you back. Returns null when either list is missing, so the question is skipped. */
+/** Who follows you back. Returns null when either list is missing. */
 export function followStats({ followers, following }) {
   if (!followers.size || !following.size) return null;
   return {

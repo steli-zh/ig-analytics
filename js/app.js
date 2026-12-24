@@ -1,7 +1,7 @@
 // Runs the page: Home > Reading > Which one is you? > Pick a chat > Game > Score.
 import { hourLabel, makeQuestions, points } from './game.js';
 import { ExportError, readExport } from './read-export.js';
-import { chatStats, followStats, guessMe, playableChats, possibleMe } from './stats.js';
+import { chatStats, guessMe, playableChats, possibleMe } from './stats.js';
 
 const $ = id => document.getElementById(id);
 const SCREENS = ['home', 'reading', 'me', 'chats', 'game', 'score'];
@@ -100,7 +100,7 @@ function chatDetails({ messages }) {
 
 /* ---------- game ---------- */
 function startGame(them, stats) {
-  game = { them, stats, questions: makeQuestions({ stats, follow: followStats(data), them }), results: [] };
+  game = { them, stats, questions: makeQuestions({ stats, them }), results: [] };
   showQuestion();
 }
 const current = () => game.questions[game.results.length];
@@ -109,8 +109,6 @@ function showQuestion() {
   const q = current();
   $('count').textContent = `Question ${game.results.length + 1} of ${game.questions.length} · ${total()} points`;
   $('question').textContent = q.text;
-  $('question-note').textContent = q.note || '';
-  $('question-note').hidden = !q.note;
   $('answer').replaceChildren();
   $('next').hidden = true;
 

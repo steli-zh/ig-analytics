@@ -74,36 +74,35 @@ async function run() {
   /* one chat only */
   const one = await readExport([single]);
   same('Single chat: does not guess who I am', guessMe(one), null);
-  same('Single chat: no follower question', followStats(one), null);
+  same('Single chat: no follower data', followStats(one), null);
   checkMainChat('Single chat', chatStats(one.chats[0], expected.me), expected.main_chat);
   same('Same zip twice: nothing counted twice', (await readExport([single, single])).chats[0].messages.length, one.chats[0].messages.length);
 
-  checkGame(expected, chatStats(mainChat, expected.me), chatStats(tieChat, expected.me), follow);
+  checkGame(expected, chatStats(mainChat, expected.me), chatStats(tieChat, expected.me));
   await checkUpload(expected, data);
   await checkBigZip();
   checkSmallThings();
 }
 
 /* ---------- game ---------- */
-function checkGame(expected, stats, tieStats, follow) {
+function checkGame(expected, stats, tieStats) {
   const want = expected.main_chat, them = want.title;
   const isWord = q => q.text.includes(' say "');
   const wordOf = q => q.text.match(/"(.+)"/)[1];
-  const start = q => q.text.split(/["@]/)[0].trim();
+  const start = q => q.text.split('"')[0].trim();
 
-  const game = makeQuestions({ stats, follow, them });
+  const game = makeQuestions({ stats, them });
   same('Game: the 10 questions, in order', game.map(start), [
     'Who sends more messages?', 'How many messages did you send?', `How many messages did ${them} send?`,
-    'How many times did you say', 'How many times did you say', 'What is your busiest texting hour?',
-    'Which emoji do you two use most?', 'Who replies faster?', 'Who starts more conversations?', 'Does']);
-  same('Game: answers match the known answers', [0, 1, 2, 5, 6, 7, 8].map(i => game[i].answer),
+    'How many times did you say', 'How many times did you say', 'How many times did you say', 'What is your busiest texting hour?',
+    'Which emoji do you two use most?', 'Who replies faster?', 'Who starts more conversations?']);
+  same('Game: answers match the known answers', [0, 1, 2, 6, 7, 8, 9].map(i => game[i].answer),
     ['them', want.messages.me, want.messages.them, want.busiest_hour.hour, want.top_emoji[0][0], 'me', 'me']);
 
   // Questions are random, so check many games.
   const problems = new Set();
-  const followAnswers = new Set();
   for (let i = 0; i < 300; i++) {
-    const g = makeQuestions({ stats, follow, them });
+    const g = makeQuestions({ stats, them });
     if (g.length !== 10) problems.add(`${g.length} questions`);
     if (new Set(g.map(q => q.text)).size !== g.length) problems.add('the same question twice');
     if (g.reduce((sum, q) => sum + points(q, q.answer), 0) !== 1000) problems.add('perfect game is not 1000 points');
@@ -111,24 +110,16 @@ function checkGame(expected, stats, tieStats, follow) {
       if (q.type === 'number' && !(q.answer >= q.min && q.answer <= q.max)) problems.add(`answer not on the slider: ${q.text}`);
       if (q.type === 'choice' && q.options.filter(o => o.value === q.answer).length !== 1) problems.add(`answer not in the options: ${q.text}`);
       if (isWord(q) && want.words.me[wordOf(q)] !== undefined && want.words.me[wordOf(q)] !== q.answer) problems.add(`wrong word count: ${q.text}`);
-      if (q.text.startsWith('Does @')) {
-        const list = q.answer === 'yes' ? expected.follow_back : expected.not_following_back;
-        if (!list.includes(q.text.match(/@(\S+)/)[1])) problems.add(`wrong follow answer: ${q.text}`);
-        followAnswers.add(q.answer);
-      }
     }
   }
   same('Game: 300 random games are fair', [...problems], []);
-  same('Game: follow answer is sometimes yes, sometimes no', [...followAnswers].sort(), ['no', 'yes']);
+  same('Game: no questions about followers', game.filter(q => /follow|@/.test(q.text)), []);
 
-  const noFollow = makeQuestions({ stats, follow: null, them });
-  same('Skipping: no follower data gives a third word question', [noFollow.length, noFollow.filter(isWord).length], [10, 3]);
-
-  const small = makeQuestions({ stats: tieStats, follow, them: 'Ivan' }).map(start);
+  const small = makeQuestions({ stats: tieStats, them: 'Ivan' }).map(start);
   same('Skipping: ties and missing data are not asked', small.filter(t => /more messages|emoji|faster/.test(t)), []);
-  same('Skipping: a very small chat gives a shorter game', small.length, 8);
+  same('Skipping: a very small chat gives a shorter game', small.length, 7);
 
-  const tiedEmoji = makeQuestions({ stats: { ...stats, topEmoji: [['❤', 5], ['😂', 5]] }, follow, them });
+  const tiedEmoji = makeQuestions({ stats: { ...stats, topEmoji: [['❤', 5], ['😂', 5]] }, them });
   same('Skipping: a tie for top emoji is not asked', [tiedEmoji.length, tiedEmoji.some(q => /emoji/.test(q.text))], [10, false]);
 
   const n = { type: 'number', answer: 100, step: 1 };
