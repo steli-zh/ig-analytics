@@ -1,7 +1,7 @@
 // Checks the reading and stats code against the known answers. See README.md for how to run it.
 import { ZipWriter, BlobWriter, BlobReader, TextReader } from '../vendor/zip.js/zip.min.js';
-import { messageType, readExport } from '../js/read-export.js';
-import { chatStats, followStats, guessMe } from '../js/stats.js';
+import { ExportError, messageType, readExport } from '../js/read-export.js';
+import { chatStats, followStats, guessMe, playableChats, possibleMe } from '../js/stats.js';
 import { emojiIn, fixText, isCommonWord, wordsIn } from '../js/text.js';
 
 let passed = 0, failed = 0;
@@ -77,8 +77,41 @@ async function run() {
   checkMainChat('Single chat', chatStats(one.chats[0], expected.me), expected.main_chat);
   same('Same zip twice: nothing counted twice', (await readExport([single, single])).chats[0].messages.length, one.chats[0].messages.length);
 
+  await checkUpload(expected, data);
   await checkBigZip();
   checkSmallThings();
+}
+
+async function checkUpload(expected, data) {
+  const parts = await Promise.all([loadZip('fake-export-part-1.zip'), loadZip('fake-export-part-2.zip')]);
+  const steps = [];
+  const joined = await readExport(parts, p => steps.push(p));
+  same('Two parts: same chats as the full export', joined.chats.map(c => [c.id, c.messages]), data.chats.map(c => [c.id, c.messages]));
+  same('Two parts: same followers', followStats(joined), followStats(data));
+  same('Progress ends at 100%', steps.at(-1), 1);
+
+  const chats = playableChats(data, expected.me);
+  same('Chats to pick: no groups, no tiny chats', chats.map(c => c.them), [expected.main_chat.title, expected.tie_chat.title]);
+  same('Who are you: names to choose from', possibleMe(data)[0], expected.me);
+
+  const problem = files => readExport(files).then(() => 'no error', e => (e instanceof ExportError ? e.message : `unexpected: ${e}`));
+  const whole = await parts[0].arrayBuffer();
+  const errors = {
+    'HTML format': [[await loadZip('fake-export-html.zip')], 'choose JSON'],
+    'not a zip': [[new File(['x'], 'photo.jpg')], 'not a zip file'],
+    'unfinished download': [[new File([whole.slice(0, whole.byteLength / 2)], 'half.zip')], 'could not be opened'],
+    'zip without chats': [[await emptyZip()], 'no chats'],
+  };
+  for (const [name, [files, words]] of Object.entries(errors)) {
+    const message = await problem(files);
+    same(`Clear error: ${name}`, message.includes(words) ? words : message, words);
+  }
+}
+
+async function emptyZip() {
+  const zip = new ZipWriter(new BlobWriter());
+  await zip.add('media/note.txt', new TextReader('nothing here'));
+  return new File([await zip.close()], 'other.zip');
 }
 
 // A zip with a 40 MB "video": the video must not be read. Also a damaged file, and a chat split over two zips.
@@ -87,7 +120,7 @@ async function checkBigZip() {
   const chat = (ms, content) => JSON.stringify({ title: 'Anna', participants: [{ name: 'Anna' }, { name: 'Me' }],
     messages: [{ sender_name: 'Anna', timestamp_ms: ms, content }] });
   const makeZip = async files => {
-    const zip = new ZipWriter(new BlobWriter());
+    const zip = new ZipWriter(new BlobWriter('application/zip'));
     for (const [name, reader, options] of files) await zip.add(name, reader, options);
     return zip.close();
   };

@@ -15,6 +15,22 @@ export function guessMe({ chats, profile }) {
   return first && first[1] > (second?.[1] ?? 0) ? first[0] : null;
 }
 
+/** Names to choose from when the player tells us who they are. Most chats first. */
+export function possibleMe({ chats }) {
+  return ranked(countBy(chats.filter(c => !c.isGroup).flatMap(c => c.people))).map(([name]) => name);
+}
+
+/**
+ * Chats the game can use: one-to-one, enough messages, and both people wrote something.
+ * Each one gets "them", the name of the other person.
+ */
+export function playableChats({ chats }, me, { minMessages = 10 } = {}) {
+  return chats
+    .filter(c => c.people.length === 2 && c.people.includes(me) && c.messages.length >= minMessages)
+    .filter(c => c.messages.some(m => m.sender === me) && c.messages.some(m => m.sender !== me))
+    .map(c => ({ ...c, them: c.people.find(p => p !== me) }));
+}
+
 /** All stats for a one-to-one chat. "me" is the player's name; the other person is "them". */
 export function chatStats(chat, me, { gapHours = 6 } = {}) {
   const messages = { me: 0, them: 0 };

@@ -13,37 +13,74 @@ const NEEDED = {
 };
 const kindOf = path => Object.keys(NEEDED).find(kind => NEEDED[kind].test(path));
 
+/** A problem the player can fix. The message is shown on the page as it is. */
+export class ExportError extends Error {}
+
 /**
- * Read one or more export zips.
- * Returns { chats, followers, following, profile, unreadable }.
+ * Read one or more export zips. onProgress gets a number from 0 to 1.
+ * Returns { chats, followers, following, profile, unreadable }, or throws an ExportError.
  */
-export async function readExport(zipFiles) {
-  const data = { chats: [], followers: new Set(), following: new Set(), profile: {}, unreadable: [] };
-  const chats = new Map();
+export async function readExport(zipFiles, onProgress = () => {}) {
+  const zips = [];
+  try {
+    const { entries, htmlChats } = await findNeededFiles(zipFiles, zips);
+    const data = await readFiles(entries, onProgress);
+    if (!data.chats.length) throw new ExportError(whyNoChats(htmlChats, data.unreadable));
+    return data;
+  } finally {
+    for (const zip of zips) await zip.close();
+  }
+}
+
+async function findNeededFiles(zipFiles, zips) {
+  const entries = [];
   const seen = new Set();
-
+  let htmlChats = 0;
   for (const file of zipFiles) {
+    if (!/\.zip$/i.test(file.name) && !/zip/i.test(file.type))
+      throw new ExportError(`"${file.name}" is not a zip file. Choose the .zip you downloaded from Instagram.`);
     const zip = new ZipReader(new BlobReader(file)); // reads only the parts we ask for
-    try {
-      for (const entry of await zip.getEntries()) {
-        const path = entry.filename;
-        const kind = !entry.directory && kindOf(path);
-        const id = `${path}|${entry.signature}`; // same path and checksum: same file uploaded twice
-        if (!kind || seen.has(id)) continue;
-        seen.add(id);
-
-        let json;
-        try { json = JSON.parse(await entry.getData(new TextWriter())); } catch { data.unreadable.push(path); continue; }
-
-        if (kind === 'messages') addMessages(chats, path, json);
-        else if (kind === 'profile') data.profile = readProfile(json);
-        else for (const name of usernames(json)) data[kind].add(name);
-      }
-    } finally {
-      await zip.close();
+    zips.push(zip);
+    let all;
+    try { all = await zip.getEntries(); } catch (error) {
+      console.error(error);
+      throw new ExportError(`"${file.name}" could not be opened. The download may be incomplete. Download it again and retry.`);
+    }
+    for (const entry of all) {
+      const path = entry.filename;
+      if (/messages\/.*message_\d+\.html$/i.test(path)) htmlChats++;
+      const id = `${path}|${entry.signature}`; // same path and checksum: same file uploaded twice
+      if (entry.directory || !kindOf(path) || seen.has(id)) continue;
+      seen.add(id);
+      entries.push(entry);
     }
   }
+  return { entries, htmlChats };
+}
 
+function whyNoChats(htmlChats, unreadable) {
+  if (htmlChats) return 'This export is in HTML format, but the game needs JSON. Ask Instagram for a new export and choose JSON as the format.';
+  if (unreadable.length) return 'The chats in this export are damaged. Download the export again and retry.';
+  return 'There are no chats in this export. If Instagram gave you several zips, choose all of them together. If not, ask for a new export that includes Messages.';
+}
+
+async function readFiles(entries, onProgress) {
+  const data = { chats: [], followers: new Set(), following: new Set(), profile: {}, unreadable: [] };
+  const chats = new Map();
+  for (const [i, entry] of entries.entries()) {
+    const path = entry.filename;
+    const kind = kindOf(path);
+    try {
+      const json = JSON.parse(await entry.getData(new TextWriter()));
+      if (kind === 'messages') addMessages(chats, path, json);
+      else if (kind === 'profile') data.profile = readProfile(json);
+      else for (const name of usernames(json)) data[kind].add(name);
+    } catch (error) {
+      console.error(path, error);
+      data.unreadable.push(path);
+    }
+    onProgress((i + 1) / entries.length);
+  }
   for (const chat of chats.values()) data.chats.push(finishChat(chat));
   data.chats.sort((a, b) => b.messages.length - a.messages.length);
   return data;
