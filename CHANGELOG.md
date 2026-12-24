@@ -1,5 +1,25 @@
 # Changelog
 
+## Step 8: Export guide
+
+**What changed**
+- "How do I get the zip?" opens a guide with six steps, for phone and laptop.
+- You choose "Chats and followers" or "Only followers", and the settings change to match.
+- "Something went wrong?" helps with the most common problems.
+- The followers page opens the same guide when follower data is missing.
+
+**Why**
+- One guide replaces two short lists, so there is only one place to update.
+- The menu steps, the wait of up to 30 days and the 4 days to download come from
+  Instagram's help page: https://help.instagram.com/181231772500920
+  (checked 24 December 2026).
+- That page says "Meta Account" is replacing "Accounts Center", so the guide names both.
+
+**How to test**
+- Tests page: "All 93 tests passed".
+- Website: click "How do I get the zip?" and compare each step with Instagram.
+- Ask a friend to follow the guide without help.
+
 ## Step 7: Design
 
 **What changed**

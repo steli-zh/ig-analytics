@@ -24,7 +24,7 @@ questions, and see correct stats.
 - [x] **7. Design.** Bold colours, one question per screen, animated reveals.
   Includes the stats and followers pages.
   *Check: one screen is approved before the rest is styled.*
-- [ ] **8. Export guide.** Also covers a followers-only export.
+- [x] **8. Export guide.** Also covers a followers-only export.
   *Check: a friend can follow the guide without help.*
 - [ ] **9. Final test.** Compare the stats and follower lists with the old tool,
   explain differences, and confirm that no data is sent out.
