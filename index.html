@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Privacy: this rule makes the browser block the page from sending data anywhere. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Guess Your Chat</title>
@@ -150,8 +150,17 @@
       <ol id="review"></ol>
     </details>
     <div id="stats"></div>
-    <button id="again" class="main">Play again</button>
+    <button id="to-trends" class="main">Deeper trends</button>
+    <button id="again" class="plain">Play again</button>
     <button id="other" class="plain">Pick another chat</button>
+  </section>
+
+  <section id="trends" hidden>
+    <h1>Deeper trends</h1>
+    <p id="trends-status" role="status"></p>
+    <progress id="trends-progress" max="1" value="0" aria-label="Reading progress"></progress>
+    <div id="trends-results"></div>
+    <button id="trends-back" class="link">Back</button>
   </section>
 </main>
 <script type="module" src="js/app.js"></script>

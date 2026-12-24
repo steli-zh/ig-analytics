@@ -5,6 +5,7 @@ import { hourLabel, makeQuestions, points } from '../js/game.js';
 import { ExportError, messageType, readExport } from '../js/read-export.js';
 import { chatStats, followStats, guessMe, playableChats, possibleMe } from '../js/stats.js';
 import { emojiIn, fixText, isCommonWord, showEmoji, wordsIn } from '../js/text.js';
+import { checkLanguage, checkTrends } from './language-tests.js';
 
 let passed = 0, failed = 0;
 
@@ -89,6 +90,8 @@ async function run() {
   await checkUpload(expected, data);
   await checkBigZip();
   checkSmallThings();
+  checkLanguage(same);
+  await checkTrends(same);
 }
 
 /* ---------- game ---------- */

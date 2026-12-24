@@ -4,10 +4,11 @@ import { showFollowers, startFollowersPage } from './followers-page.js';
 import { hourLabel, makeQuestions, points } from './game.js';
 import { ExportError, readExport } from './read-export.js';
 import { showStats } from './stats-page.js';
+import { showTrends } from './trends-page.js';
 import { chatStats, guessMe, playableChats, possibleMe } from './stats.js';
 
 const $ = id => document.getElementById(id);
-const SCREENS = ['home', 'guide', 'reading', 'choice', 'followers', 'me', 'chats', 'game', 'score'];
+const SCREENS = ['home', 'guide', 'reading', 'choice', 'followers', 'me', 'chats', 'game', 'score', 'trends'];
 let data = null;  // the export, only in this tab's memory: closing the tab forgets it
 let me = '';      // the player's name in the chats
 let chats = [];   // chats the player can pick
@@ -319,6 +320,11 @@ $('again').addEventListener('click', () => {
   show('game');
 });
 $('other').addEventListener('click', () => history.back());
+$('to-trends').addEventListener('click', () => {
+  showTrends(game.chat, me);
+  goTo('trends');
+});
+$('trends-back').addEventListener('click', () => history.back());
 
 function paragraph(text, className = '') {
   const p = document.createElement('p');
