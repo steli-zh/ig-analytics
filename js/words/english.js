@@ -90,3 +90,23 @@ export const nicknameMy = 'my dear';
 export const negators = `not no never without dont doesnt didnt isnt wasnt arent werent cant cannot couldnt wont wouldnt shouldnt aint hardly`;
 export const negationStops = 'how that but because just only';
 export const sarcasm = 'yeah right, as if, thanks for nothing, thanks a lot for nothing, sure jan, very funny, oh great, wow thanks';
+
+/* ---------- friction ---------- */
+export const friction = {
+  insults: 'hate you, hate u, shut up!, just shut up, shut up already, stfu, fuck you, fuck u, fuck off, get lost, screw you, gtfo, sick of you, go to hell, cant stand you',
+  blame: 'your fault, ur fault, because of you, because of u, you started, you made me, look what you did, you ruined, you ruin, blame you',
+  absolutes: 'you always, u always, you never, u never, always you, every time you, every single time you',
+  pressure: `answer me, reply to me, answer the phone, answer your phone, pick up your phone, pick up the phone, you better, u better, last chance!, or else!, reply now,
+    call me now, right now or, or its over, or we are done, im still waiting, stop ignoring me`,
+  guilt: `after everything i, after all i, if you loved me, if you really loved me, if you cared, if you really cared, you dont care, u dont care, you dont even care, you dont love me,
+    i guess i dont matter, i guess im not important, nobody cares about me, no one cares about me, you made me cry`,
+  asking: `who are you with, who were you with, who r u with, where were you, where have you been, who is he!, who is she!, whos he!, whos she!, who is that guy, who is that girl, why are you online,
+    who are you texting, who are you talking to, who texted you, send me your location, send me ur location, send your location, share your location, show me your phone, give me your password`,
+};
+export const insultWords = `stupid dumb idiot moron pathetic liar selfish disgusting ugly fat lazy useless worthless loser annoying rude mean toxic jerk asshole bitch dumbass
+  horrible awful terrible`;
+export const insultNouns = 'idiot moron liar loser jerk asshole bitch dumbass';
+export const insultWith = 'you u such a';
+export const kindWords = `impress disappoint fail won laugh smile happy help helped right know best proud support love good great better feel special beautiful amazing safe there`;
+export const reported = 'told tell tells said says say saying';
+export const playful = 'jk kidding joking joke lmao lmfao rofl xd xdd';

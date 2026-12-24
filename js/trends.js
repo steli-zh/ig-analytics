@@ -7,6 +7,7 @@ import { clearLanguage, switchingTrends } from './switching.js';
 import { warmthReader, warmthTrends } from './warmth.js';
 import { emojiIn } from './text.js';
 import { timingTrends } from './timing.js';
+import { frictionReader, frictionTrends } from './friction.js';
 import { SUPPORTED, chatWords, readMessage, wordReader } from './language.js';
 import { questionReader } from './questions.js';
 
@@ -20,8 +21,8 @@ export async function findTrends(messages, onProgress = () => {}) {
   const readWord = wordReader(chatWords(messages.map(m => m.text)));
   const isQuestion = questionReader(readWord);
   const language = languageTrends();
-  const questions = [], languages = [], words = [], warm = [];
-  const readWarmth = warmthReader();
+  const questions = [], languages = [], words = [], warm = [], hard = [];
+  const readWarmth = warmthReader(), readFriction = frictionReader();
   // Finding languages is the slow part, so each message is read only once, for all sections.
   for (const [i, message] of messages.entries()) {
     if (i % CHUNK === 0) await pause((0.7 * i) / messages.length);
@@ -30,16 +31,21 @@ export async function findTrends(messages, onProgress = () => {}) {
     questions.push(isQuestion(message.text, reading));
     languages.push(clearLanguage(reading));
     words.push(styleWords(reading));
-    warm.push(hasWordLists(message.text, reading) ? readWarmth(message.text, reading) : null);
+    const known = hasWordLists(message.text, reading);
+    warm.push(known ? readWarmth(message.text, reading) : null);
+    hard.push(known ? readFriction(message.text, reading) : null);
   }
   await pause(0.7); // the rest is one long step
+  const friction = frictionTrends(messages, hard, warm, questions);
+  const isHard = new Set(Object.values(friction.kinds).flatMap(flags => flags.map(f => f.i)));
   return {
     language: language.result(),
     balance: balanceTrends(messages, questions),
     timing: timingTrends(messages),
-    switching: switchingTrends(messages, languages, warm.map(isAffectionate)),
+    switching: switchingTrends(messages, languages, warm.map(isAffectionate), messages.map((_, i) => isHard.has(i))),
     style: styleTrends(messages, words),
     warmth: warmthTrends(messages, warm),
+    friction,
   };
 }
 

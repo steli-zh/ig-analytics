@@ -12,11 +12,11 @@ export function clearLanguage({ label, words }) {
   return words.filter(w => w.language === label).length >= MIN_WORDS ? label : null;
 }
 
-/** languages[i] is the clear language of messages[i], or null. affection[i]: does it have affection, hearts or a nickname? */
-export function switchingTrends(messages, languages, affection) {
+/** languages[i] is the clear language of messages[i], or null. affection[i] and friction[i]: true or false. */
+export function switchingTrends(messages, languages, affection, friction) {
   const both = () => ({ me: 0, them: 0 });
   const pairs = both(), switched = both(), followed = both(), couldFollow = both();
-  const together = { funny: { n: both(), usual: both(), pairs: [] }, affection: { n: both(), usual: both(), pairs: [] } };
+  const together = { funny: { n: both(), usual: both(), pairs: [] }, affection: { n: both(), usual: both(), pairs: [] }, friction: { n: both(), usual: both(), pairs: [] } };
   const switches = [], follows = [];
   let last = { me: null, them: null }; // the last clear message of each person in this conversation
   let previousMs = null;
@@ -30,7 +30,7 @@ export function switchingTrends(messages, languages, affection) {
     last[m.who] = { m, language };
     if (!own) return;
     pairs[m.who]++;
-    const comesWith = [isFunny(m.text) && together.funny, affection[i] && together.affection].filter(Boolean);
+    const comesWith = [isFunny(m.text) && together.funny, affection[i] && together.affection, friction[i] && together.friction].filter(Boolean);
     if (own.language === language) {
       for (const t of comesWith) t.usual[m.who]++;
       return;
@@ -53,6 +53,7 @@ export function switchingTrends(messages, languages, affection) {
     followed: rate(followed, couldFollow, follows),
     funny: compared(together.funny),
     affection: compared(together.affection),
+    friction: compared(together.friction),
   };
 }
 

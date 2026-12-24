@@ -6,6 +6,7 @@ import { ExportError, messageType, readExport } from '../js/read-export.js';
 import { chatStats, followStats, guessMe, playableChats, possibleMe } from '../js/stats.js';
 import { emojiIn, fixText, isCommonWord, showEmoji, wordsIn } from '../js/text.js';
 import { checkBalance } from './balance-tests.js';
+import { checkFriction } from './friction-tests.js';
 import { checkLanguage, checkTrends } from './language-tests.js';
 import { checkStyle } from './style-tests.js';
 import { checkTiming } from './timing-tests.js';
@@ -100,6 +101,7 @@ async function run() {
   checkTiming(same);
   await checkStyle(same);
   await checkWarmth(same);
+  await checkFriction(same);
 }
 
 /* ---------- game ---------- */

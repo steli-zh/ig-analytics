@@ -9,6 +9,8 @@ export const wordSet = name => new Set(both(name).flatMap(split));
 export const phraseList = text => text.split(',').map(p => split(p)).filter(p => p[0]);
 
 const NEGATORS = wordSet('negators'), STOPS = wordSet('negationStops');
+const BETWEEN = wordSet('praiseBetween'), AFTER = wordSet('afterPraise');
+const SI = new Set(['си']), YOU = new Set(['you', 'u']), YOU_ARE = new Set(['youre', 'ur']), ARE = new Set(['are', 'r', 'look']), WHY = new Set(['why']);
 
 /**
  * words: every word that will be compared later. Returns a function (text, reading) that gives the parts of a message
@@ -16,7 +18,7 @@ const NEGATORS = wordSet('negators'), STOPS = wordSet('negationStops');
  */
 export function formReader(words) {
   const tree = new Tree();
-  for (const word of [...words, ...NEGATORS, ...STOPS]) if (/^\p{Script=Cyrillic}+$/u.test(word)) tree.add(word, word);
+  for (const word of [...words, ...NEGATORS, ...STOPS, ...BETWEEN, ...AFTER, ...SI]) if (/^\p{Script=Cyrillic}+$/u.test(word)) tree.add(word, word);
   const memory = new Map();
   const forms = (word, isEnglish) => {
     const key = `${isEnglish ? 'e' : ''} ${word}`;
@@ -50,3 +52,46 @@ export function isNegated(part, at, far = 3) {
   return false;
 }
 export const has = (forms, set) => { for (const f of forms || []) if (set.has(f)) return true; return false; };
+
+/**
+ * Looks for all phrases of a list like "warmth" at once. close: kinds where only the word right before can negate.
+ * find(parts) gives the kinds in a message.
+ */
+export function kindFinder(name, close = new Set()) {
+  const phrases = Object.keys(bulgarian[name]).flatMap(kind =>
+    both(name).flatMap(lists => phraseList(lists[kind])).map(words => ({
+      kind, last: words.at(-1).endsWith('!'), phrase: words.map(w => w.replace('!', '')),
+    })));
+  // Look up by first word, so a message is not compared with every phrase.
+  const byFirst = new Map();
+  for (const p of phrases) byFirst.set(p.phrase[0], [...(byFirst.get(p.phrase[0]) || []), p]);
+  return {
+    words: phrases.flatMap(p => p.phrase),
+    find(parts) {
+      const kinds = new Set();
+      for (const part of parts) for (let at = 0; at < part.length; at++) for (const form of part[at]) for (const { kind, phrase, last } of byFirst.get(form) || []) {
+        if (last && at + phrase.length < part.length) continue;
+        if (kinds.has(kind) || !phrase.every((word, i) => part[at + i]?.has(word))) continue;
+        if (!isNegated(part, at, close.has(kind) ? 1 : 3)) kinds.add(kind);
+      }
+      return kinds;
+    },
+  };
+}
+
+/**
+ * Is one of these words said about "you"? "красива си", "много си сладка", "you are so sweet".
+ * Nothing important may follow: "купих си хубава рокля", "you are pretty late".
+ */
+export const saidToYou = (part, words) => part.some((word, i) => {
+  if (!has(word, words)) return false;
+  const ends = at => at >= part.length || has(part[at], AFTER);
+  if (has(part[i + 1], SI) && ends(i + 2)) return !isNegated(part, i);
+  if (!ends(i + 1)) return false;
+  let start = i - 1;
+  while (start >= 0 && has(part[start], BETWEEN)) start--;
+  if (start < 0) return false;
+  if (start > 1 && has(part[start], YOU) && has(part[start - 1], ARE) && has(part[start - 2], WHY)) return true; // "why are you so mean"
+  if (has(part[start], SI) || has(part[start], YOU_ARE)) return !isNegated(part, start);
+  return start > 0 && has(part[start], ARE) && has(part[start - 1], YOU) && !isNegated(part, start - 1);
+});
