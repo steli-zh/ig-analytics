@@ -2,6 +2,8 @@
 // Messages come in as [{ ms, who, type, text }], oldest first, where who is "me" or "them".
 import { balanceTrends } from './balance.js';
 import { confidence, spread } from './evidence.js';
+import { styleTrends, styleWords } from './style.js';
+import { clearLanguage, switchingTrends } from './switching.js';
 import { timingTrends } from './timing.js';
 import { SUPPORTED, chatWords, readMessage, wordReader } from './language.js';
 import { questionReader } from './questions.js';
@@ -16,16 +18,24 @@ export async function findTrends(messages, onProgress = () => {}) {
   const readWord = wordReader(chatWords(messages.map(m => m.text)));
   const isQuestion = questionReader(readWord);
   const language = languageTrends();
-  const questions = [];
+  const questions = [], languages = [], words = [];
   // Finding languages is the slow part, so each message is read only once, for all sections.
   for (const [i, message] of messages.entries()) {
-    if (i % CHUNK === 0) await pause(i / messages.length);
+    if (i % CHUNK === 0) await pause((0.7 * i) / messages.length);
     const reading = readMessage(message.text, readWord);
     language.add(message, reading);
     questions.push(isQuestion(message.text, reading));
+    languages.push(clearLanguage(reading));
+    words.push(styleWords(reading));
   }
-  await pause(1);
-  return { language: language.result(), balance: balanceTrends(messages, questions), timing: timingTrends(messages) };
+  await pause(0.7); // the rest is one long step
+  return {
+    language: language.result(),
+    balance: balanceTrends(messages, questions),
+    timing: timingTrends(messages),
+    switching: switchingTrends(messages, languages),
+    style: styleTrends(messages, words),
+  };
 }
 
 /* ---------- 1. language ---------- */
