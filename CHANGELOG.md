@@ -1,5 +1,41 @@
 # Changelog
 
+## Step 12: Balance
+
+**What changed**
+- New "Balance" section on the "Deeper trends" screen: messages, words, who
+  starts, who writes last, double-texting, questions asked, and questions that
+  got a reply. Always for both people, with sample size and confidence. All but
+  messages and words also have example messages.
+- Questions are found with "?", or by how they start ("kak si", "where are
+  you"), because many people leave out the "?". The lists are in `js/words/`.
+- 11 new checks.
+
+**Why**
+- To show how the two people share the conversation, not only totals.
+
+**How it counts**
+- A conversation starts after more than 6 hours of silence, as in the stats.
+- Double-texting: the same person writes again 1 to 24 hours later, without a
+  reply in between. Several quick messages are not double-texting.
+- A question got a reply when the other person wrote anything within 24 hours.
+  Questions from the last 24 hours of the chat are left out.
+- Less than 10 cases: "not enough data".
+
+**Known limits**
+- The website cannot know if a reply really answers the question.
+- Calls, reactions and deleted messages do not count as replies.
+- "Good night" and then "good morning" from the same person counts as
+  double-texting. Sleep hours come in step 13.
+- Questions without "?" are often missed. On 14 new examples, mostly without
+  "?", 9 were found at first. 3 of the 5 missed ones were then added.
+- A few statements look like questions, such as "видя ли го, ще му кажа".
+
+**How to test**
+- Tests page: "All 135 tests passed".
+- Website: `fake-data/fake-export-full.zip`, Мария Тестова, "Skip to the stats",
+  "Deeper trends", "Balance". Conversations started: 25 and 18.
+
 ## Step 11: Deeper trends, language
 
 **What changed**
