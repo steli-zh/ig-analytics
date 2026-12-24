@@ -1,5 +1,44 @@
 # Changelog
 
+## Step 14: Language switching and style
+
+**What changed**
+- New "Language switching" section: how often each person switches, if they
+  follow the other person's language, and if a switch comes with laughter.
+- New "Style" section: signature words and emoji of each person, phrases both
+  use and who used them first, and if the two styles grow more alike.
+- Everything has example messages, except the growing alike chart.
+- 16 new checks.
+
+**Why**
+- To show how two people write, not only how much.
+
+**How it counts**
+- A switch: a message in another language than the person's own message before
+  it, in the same conversation. Another spelling (Cyrillic or Latin) is not a
+  switch. Messages with fewer than 2 clear words are left out.
+- Signature: used in 5 or more messages, on 3 or more days, at least 3 times
+  more often than the other person, and too often to be chance.
+- Shared phrase: 2 to 4 words, used in 3 or more messages by each person.
+- Growing alike: the chat in 8 equal parts. For each part, how many of 100
+  typical words and emoji are the same for both. It says "more" or "less" only
+  when the change is steady. In 160 random chats without a real change, it was
+  wrong once. A small real change can be missed (19 of 60).
+
+**Known limits**
+- Switches with arguments and affection wait for steps 15 and 16.
+- Signature words can be topics or names, such as "library".
+- Phrases ignore punctuation, so words from two sentences can be joined.
+- "First" means first in this export.
+- Growing alike needs about 200 typical words from each person in each part.
+- A big chat with very many different words takes longer: 8 seconds for 120,000
+  messages on a laptop. The page does not freeze.
+
+**How to test**
+- Tests page: "All 166 tests passed".
+- Website: `fake-data/fake-export-full.zip`, Мария Тестова, "Skip to the stats",
+  "Deeper trends". Switches language: 12/48 and 16/56.
+
 ## Step 13: Timing
 
 **What changed**
