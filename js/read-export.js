@@ -118,7 +118,7 @@ function cleanMessage(raw) {
     ms: raw.timestamp_ms,
     sender: fixText(raw.sender_name) || 'Unknown',
     type,
-    text: COUNTED.has(type) && !ATTACHMENT.test(content) ? content : '', // a shared link can carry typed text
+    text: COUNTED.has(type) && !isAttachment(raw, content) ? content : '', // a shared link can carry typed text
   };
 }
 
@@ -131,22 +131,42 @@ const UNSENT = /^.{1,60} unsent a message\.?$/i;
 const CALL = /^(.{1,60} (started|missed) (an? |your )?(audio|video) (call|chat)|(audio|video) (call|chat) ended|call ended)\.?$/i;
 const REACTION = [
   /^(liked a message|reacted .{1,30} to your message)\.?$/i,
-  // Bulgarian wording is a guess until it is checked against a real export (step 3).
-  /^(хареса|харесва|харесано) (ваше |твое )?съобщение(то)?( ви| ти)?\.?$/i,
-  /^(реагира|реакция) .{0,40}(на|към) (ваше |твое )?съобщение(то)?( ви| ти)?\.?$/i,
+  /^(хареса|харесва|харесано|харесахте) (едно |ваше |твое )?съобщение(то)?( ви| ти)?\.?$/i,
+  // Only with an emoji: people also write "реагира зле на съобщението ти".
+  /^(реагира|реагирахте|реакция) .{0,20}\p{Extended_Pictographic}.{0,20}съобщение(то)?( ви| ти)?\.?$/iu,
 ];
+const CALL_ENDED = /^((аудио|видео)\S*( \S+)? (приключи|завърши)|пропуснат[оа]? (аудио|видео)\S*( \S+)?)\.?$/i;
+
+// Instagram starts most notices with the full name of the sender: "Мария Тестова изпрати прикачен файл".
+// Nobody starts their own message like that, so after the name a few typical words are enough, in any order.
+const AFTER_NAME = {
+  unsent: /unsent|(отмени|премахна|изтри).*(съобщени|изпращане)/i,
+  call: /(started|missed|започна|стартира|пропусна|прие).*(call|chat|обаждане|разговор|чат)/i,
+  'reaction notice': /(liked|reacted|хареса|реагира).*(message|съобщени)/i,
+  share: /(sent|изпрати|сподели).*(attachment|прикачен|файл)/i,
+  notice: /(changed|set|named|turned o|промени|смени|зададе|включи|изключи).*(theme|nickname|emoji|group|photo|messages|тема|прякор|псевдоним|емоджи|група|снимка|съобщени)/i,
+};
+function noticeWithName(raw, text) {
+  const name = (fixText(raw.sender_name) || '').trim().toLowerCase();
+  if (name.length < 2 || text.length > name.length + 80 || !text.toLowerCase().startsWith(`${name} `)) return null;
+  const rest = text.slice(name.length);
+  return Object.keys(AFTER_NAME).find(type => AFTER_NAME[type].test(rest)) || null;
+}
+const isAttachment = (raw, text) => ATTACHMENT.test(text) || noticeWithName(raw, text.trim()) === 'share';
 
 export function messageType(raw) {
   const text = (fixText(raw.content) || '').trim();
+  const notice = noticeWithName(raw, text);
+  if (notice && notice !== 'share') return notice;
   if (raw.is_unsent || UNSENT.test(text)) return 'unsent';
-  if (raw.call_duration != null || CALL.test(text)) return 'call';
+  if (raw.call_duration != null || CALL.test(text) || CALL_ENDED.test(text)) return 'call';
   if (REACTION.some(rx => rx.test(text))) return 'reaction notice';
   if (raw.photos?.length) return 'photo';
   if (raw.videos?.length) return 'video';
   if (raw.audio_files?.length) return 'audio';
   if (raw.gifs?.length) return 'gif';
   if (raw.sticker) return 'sticker';
-  if (raw.share || ATTACHMENT.test(text)) return 'share';
+  if (raw.share || isAttachment(raw, text)) return 'share';
   return text ? 'text' : 'empty';
 }
 

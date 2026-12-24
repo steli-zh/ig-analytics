@@ -7,7 +7,7 @@ import { chatStats, followStats, guessMe, playableChats, possibleMe } from '../j
 const $ = id => document.getElementById(id);
 const old = name => $('old').contentWindow.eval(name); // a function of the old tool
 // The old tool counts these as messages. The new one does not.
-const NOT_MESSAGES = ['unsent', 'call', 'reaction notice', 'empty'];
+const NOT_MESSAGES = ['unsent', 'call', 'reaction notice', 'notice', 'empty'];
 const list = value => JSON.stringify(value);
 
 // The old tool rounds every reply to whole seconds first, so its middle value can be 1 second off.

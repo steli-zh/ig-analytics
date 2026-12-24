@@ -280,6 +280,18 @@ function checkSmallThings() {
     [type('Liked a message you sent me yesterday'), type('Хареса ми!'), type('the call ended, sorry'), type('he unsent a message?')],
     ['text', 'text', 'text', 'text']);
 
+  const from = (sender, content) => messageType({ sender_name: sender, content });
+  const MARIA = 'Мария Тестова';
+  same('Notices that start with the name of the sender',
+    ['изпрати прикачен файл.', 'започна видеочат', 'пропусна аудиообаждане от вас', 'хареса съобщение', 'реагира с 😂 на съобщението ви', 'отмени изпращането на съобщение', 'промени темата на Любов', 'changed the theme to Love.', 'liked a message']
+      .map(rest => from(MARIA, `${MARIA} ${rest}`)),
+    ['share', 'call', 'call', 'reaction notice', 'reaction notice', 'unsent', 'notice', 'notice', 'reaction notice']);
+  same('Bulgarian notices without a name', ['Видеочатът приключи', 'Аудио разговорът приключи.', 'Пропуснато видеообаждане', 'Реагира с 👍 на съобщението ти'].map(t => from(MARIA, t)),
+    ['call', 'call', 'call', 'reaction notice']);
+  same('Normal texts with the same words are still messages',
+    ['изпрати ми снимка', 'видя ли съобщението ми', 'реагира зле на съобщението ти', 'хареса ли ти съобщението', 'разговорът приключи', 'Иван Тестов ми изпрати файл', `${MARIA} съм аз`, `${MARIA} is my full name`, 'who changed the theme', 'пропуснах обаждане от мама', 'видеото свърши']
+      .filter(t => from(MARIA, t) !== 'text'), []);
+
   const at = (iso, sender, text = 'x') => ({ ms: Date.parse(iso), sender, text });
   const gap = chatStats({ messages: [at('2026-01-05T08:00Z', 'A'), at('2026-01-05T14:00Z', 'B'), at('2026-01-05T20:00:01Z', 'B')] }, 'A');
   same('Exactly 6 h is a reply, more is a new conversation',

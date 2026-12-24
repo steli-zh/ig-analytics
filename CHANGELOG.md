@@ -1,5 +1,29 @@
 # Changelog
 
+## Automatic notices
+
+**What changed**
+- The website now finds Instagram's automatic notices by itself, in Bulgarian and
+  English: likes, reactions, calls, attachments, deleted messages, new chat theme.
+- Removed the page `tests/check-notices.html`. Nobody has to check by hand.
+- 3 new checks.
+
+**Why**
+- A notice is not something a person wrote, so it must not count as a message.
+
+**How it counts**
+- Most notices start with the sender's full name, like "Мария Тестова изпрати
+  прикачен файл". People do not write that, so the name and a typical word are
+  enough. Notices without a name need an exact wording.
+- An attachment still counts as something shared, but its text does not count.
+
+**Known limits**
+- The Bulgarian wordings were tested only with invented notices. A notice without
+  a name and with another wording is still counted as a text.
+
+**How to test**
+- Tests page: "All 235 tests passed".
+
 ## Step 18: Change over time, and the 5 most unusual findings
 
 **What changed**
