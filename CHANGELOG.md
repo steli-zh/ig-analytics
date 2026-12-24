@@ -1,5 +1,25 @@
 # Changelog
 
+## Step 5: Chat stats page
+
+**What changed**
+- After the last question, the page shows the score and then the full chat stats:
+  totals, who does what, messages per month, time of day, day of the week, top
+  emoji and favourite words.
+- Your answers are still there, under "See my answers".
+- Touch a chart, or use the arrow keys, to read each column. Every chart also has a table.
+- 13 new checks, with more known answers in `expected.json`.
+
+**Why**
+- The stats page was planned for step 7. It moved up because the game should end
+  with the real answers. Followers is now step 6, design 7, guide 8, final test 9.
+- Chats longer than 5 years show years instead of months, so the chart fits a phone.
+
+**How to test**
+- Tests page: "All 80 tests passed".
+- Website: play a game with `fake-data/fake-export-full.zip`, "Alex Demo", "Мария Тестова".
+  The stats should show 193 messages, 42 days, and 14 Feb 2026 as the busiest day.
+
 ## Step 4: Game logic
 
 **What changed**
@@ -13,7 +33,7 @@
   question takes their place.
 - The end of each slider is random, so its length does not give the answer away.
 - All questions are about the picked chat. The planned follow question was removed:
-  followers get their own page in step 5.
+  followers get their own page in step 6.
 - The first answer shows only who sends more, not the numbers, because those are
   the next two questions.
 
@@ -37,7 +57,7 @@
 - The chat list shows only rough sizes, such as "100+ messages", so it does not
   give away answers in the game.
 - Groups and chats under 10 messages are not shown: the questions do not suit them.
-- The look is simple on purpose. The real design comes in step 6.
+- The look is simple on purpose. The real design comes in step 7.
 
 **How to test**
 - Tests page: "All 53 tests passed".

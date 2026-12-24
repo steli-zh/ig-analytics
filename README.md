@@ -44,6 +44,7 @@ The computer must be set to the Sofia time zone.
 - `js/read-export.js`: reads chats and followers from the zip
 - `js/text.js`: encoding fix, common words, emoji
 - `js/stats.js`: calculates the stats
+- `js/stats-page.js`: draws the chat stats and charts under the score
 - `tests/`: the test page, and `check-notices.html`, which finds automatic
   notices that are counted as normal texts by mistake
 - `vendor/zip.js/`: the zip library, stored here so nothing loads from other sites
