@@ -139,7 +139,7 @@ function everyMonth(counts) {
 const ranked = counts => [...counts].sort((a, b) => b[1] - a[1]);
 const interesting = counts => ranked(counts).filter(([word]) => !isCommonWord(word)).slice(0, 30);
 
-function median(list) {
+export function median(list) {
   if (!list.length) return null;
   const sorted = [...list].sort((a, b) => a - b);
   const middle = sorted.length >> 1;

@@ -7,6 +7,7 @@ import { chatStats, followStats, guessMe, playableChats, possibleMe } from '../j
 import { emojiIn, fixText, isCommonWord, showEmoji, wordsIn } from '../js/text.js';
 import { checkBalance } from './balance-tests.js';
 import { checkLanguage, checkTrends } from './language-tests.js';
+import { checkTiming } from './timing-tests.js';
 
 let passed = 0, failed = 0;
 
@@ -94,6 +95,7 @@ async function run() {
   checkLanguage(same);
   await checkTrends(same);
   await checkBalance(same);
+  checkTiming(same);
 }
 
 /* ---------- game ---------- */

@@ -2,6 +2,7 @@
 // Messages come in as [{ ms, who, type, text }], oldest first, where who is "me" or "them".
 import { balanceTrends } from './balance.js';
 import { confidence, spread } from './evidence.js';
+import { timingTrends } from './timing.js';
 import { SUPPORTED, chatWords, readMessage, wordReader } from './language.js';
 import { questionReader } from './questions.js';
 
@@ -24,7 +25,7 @@ export async function findTrends(messages, onProgress = () => {}) {
     questions.push(isQuestion(message.text, reading));
   }
   await pause(1);
-  return { language: language.result(), balance: balanceTrends(messages, questions) };
+  return { language: language.result(), balance: balanceTrends(messages, questions), timing: timingTrends(messages) };
 }
 
 /* ---------- 1. language ---------- */
