@@ -1,0 +1,156 @@
+// Checks the reading and stats code against the known answers. See README.md for how to run it.
+import { ZipWriter, BlobWriter, BlobReader, TextReader } from '../vendor/zip.js/zip.min.js';
+import { messageType, readExport } from '../js/read-export.js';
+import { chatStats, followStats, guessMe } from '../js/stats.js';
+import { emojiIn, fixText, isCommonWord, wordsIn } from '../js/text.js';
+
+let passed = 0, failed = 0;
+
+function same(name, found, expected) {
+  const a = JSON.stringify(found), b = JSON.stringify(expected);
+  const ok = a === b;
+  ok ? passed++ : failed++;
+  const li = document.createElement('li');
+  li.className = ok ? 'pass' : 'fail';
+  li.textContent = name;
+  if (!ok) {
+    const pre = document.createElement('pre');
+    pre.textContent = `expected ${b}\nfound    ${a}`;
+    li.append(pre);
+  }
+  document.querySelector('#results').append(li);
+}
+
+async function load(name) {
+  const response = await fetch(`../fake-data/${name}`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`${name} is missing. Run: python tools/make_fake_export.py`);
+  return response;
+}
+const loadZip = async name => new File([await (await load(name)).blob()], name);
+
+function checkMainChat(label, stats, want) {
+  same(`${label}: messages`, stats.messages, want.messages);
+  same(`${label}: conversation starts`, stats.conversationStarts, want.conversation_starts);
+  same(`${label}: reply speed`, stats.medianReplySeconds, want.median_reply_seconds);
+  same(`${label}: busiest hour`, stats.busiestHour, want.busiest_hour);
+  same(`${label}: top emoji`, stats.topEmoji.slice(0, want.top_emoji.length), want.top_emoji);
+  for (const who of ['me', 'them']) {
+    const counts = Object.fromEntries(Object.keys(want.words[who]).map(w => [w, stats.wordCount[who].get(w) || 0]));
+    same(`${label}: word counts (${who})`, counts, want.words[who]);
+  }
+  same(`${label}: active days`, stats.activeDays, want.active_days);
+  same(`${label}: longest streak`, stats.longestStreakDays, want.longest_streak_days);
+}
+
+async function run() {
+  const [expected, full, single] = await Promise.all([
+    load('expected.json').then(r => r.json()), loadZip('fake-export-full.zip'), loadZip('fake-export-single-chat.zip')]);
+
+  // The fake chats happen in winter in Bulgaria, and hours are shown in this computer's time zone.
+  if (new Date('2026-01-15T12:00Z').getTimezoneOffset() !== -120)
+    throw new Error('Set this computer to the Sofia time zone to run the tests.');
+
+  /* full export */
+  const data = await readExport([full]);
+  const mainChat = data.chats.find(c => c.title === expected.main_chat.title);
+  const tieChat = data.chats.find(c => c.title === expected.tie_chat.title);
+  same('Full export: one-to-one chats', data.chats.filter(c => !c.isGroup).length, expected.one_to_one_chats);
+  same('Full export: group chats', data.chats.filter(c => c.isGroup).length, expected.group_chats);
+  same('Full export: finds me', guessMe(data), expected.me);
+  same('Full export: no unreadable files', data.unreadable, []);
+  checkMainChat('Full export', chatStats(mainChat, expected.me), expected.main_chat);
+  same('Tie chat: messages', chatStats(tieChat, expected.me).messages, expected.tie_chat.messages);
+
+  const follow = followStats(data);
+  same('Followers and following', [follow.followers, follow.following], [expected.followers, expected.following]);
+  same('Who follows back', follow.followBack.sort(), expected.follow_back.sort());
+  same('Who does not follow back', follow.notFollowingBack.sort(), expected.not_following_back.sort());
+
+  const top = chatStats(mainChat, expected.me).topWords;
+  same('Top word is not a common word', top.me[0], ['кафе', 24]);
+  same('No common words in the top list', [...top.me, ...top.them].filter(([w]) => isCommonWord(w)), []);
+
+  /* one chat only */
+  const one = await readExport([single]);
+  same('Single chat: does not guess who I am', guessMe(one), null);
+  same('Single chat: no follower question', followStats(one), null);
+  checkMainChat('Single chat', chatStats(one.chats[0], expected.me), expected.main_chat);
+  same('Same zip twice: nothing counted twice', (await readExport([single, single])).chats[0].messages.length, one.chats[0].messages.length);
+
+  await checkBigZip();
+  checkSmallThings();
+}
+
+// A zip with a 40 MB "video": the video must not be read. Also a damaged file, and a chat split over two zips.
+async function checkBigZip() {
+  const path = n => `your_instagram_activity/messages/inbox/anna_1/message_${n}.json`;
+  const chat = (ms, content) => JSON.stringify({ title: 'Anna', participants: [{ name: 'Anna' }, { name: 'Me' }],
+    messages: [{ sender_name: 'Anna', timestamp_ms: ms, content }] });
+  const makeZip = async files => {
+    const zip = new ZipWriter(new BlobWriter());
+    for (const [name, reader, options] of files) await zip.add(name, reader, options);
+    return zip.close();
+  };
+  const big = await makeZip([
+    [path(1), new TextReader(chat(2000, 'second'))],
+    ['media/big.mp4', new BlobReader(new Blob([new Uint8Array(40e6)])), { level: 0 }],
+    [path(3), new TextReader('{ damaged')],
+  ]);
+  const other = await makeZip([[path(2), new TextReader(chat(1000, 'first'))]]);
+
+  let bytesRead = 0;
+  const realSlice = Blob.prototype.slice;
+  let result;
+  try {
+    Blob.prototype.slice = function (start = 0, end = this.size, type) {
+      const part = realSlice.call(this, start, end, type);
+      bytesRead += part.size;
+      return part;
+    };
+    result = await readExport([big, other]);
+  } finally {
+    Blob.prototype.slice = realSlice;
+  }
+  same(`Big zip: photos and videos are skipped (read ${Math.round(bytesRead / 1024)} KB of ${Math.round(big.size / 1e6)} MB)`,
+    bytesRead > 0 && bytesRead < 1e6, true);
+  same('Chat split over two zips: joined in time order', result.chats.map(c => c.messages.map(m => m.text)), [['first', 'second']]);
+  same('Damaged file: reported, not ignored', result.unreadable, [path(3)]);
+}
+
+function checkSmallThings() {
+  same('Encoding: broken Cyrillic is fixed', fixText('\u00d0\u00b4\u00d0\u00b0'), 'да');
+  same('Encoding: normal text is not changed', [fixText('да'), fixText('café')], ['да', 'café']);
+
+  same('Words: no links, any case, both apostrophes', wordsIn('Кафе https://a.bg/кафе don’t "OK"'), ['кафе', "don't", 'ok']);
+  const common = ['the', 'това', 'защото', 'tova', 'zashtoto', 'za6toto', 'zastoto', 'kakvo', 'много', 'mnogo', 'хахаха', 'hahaha', '2026'];
+  same('Common words: English and Bulgarian, all spellings', common.filter(w => !isCommonWord(w)), []);
+  const special = ['кафе', 'kafe', 'утре', 'utre', 'library', 'обичам', 'обичам', 'love', 'море'];
+  same('Common words: interesting words stay', special.filter(isCommonWord), []);
+
+  same('Emoji: hearts, flags, skin tones and families', emojiIn('❤️❤ 🇧🇬 👍🏽 👨‍👩‍👧 ©2026 #1'), ['❤', '❤', '🇧🇬', '👍🏽', '👨‍👩‍👧']);
+
+  const type = (content, extra) => messageType({ content, ...extra });
+  same('Notices are not messages',
+    [type('Liked a message'), type('Reacted 👍 to your message '), type('Хареса съобщение'), type('Реагира с ❤️ на съобщението ви'),
+      type('Ani started a video call'), type('Audio call ended'), type('You unsent a message'), type(undefined)],
+    ['reaction notice', 'reaction notice', 'reaction notice', 'reaction notice', 'call', 'call', 'unsent', 'empty']);
+  same('Normal texts that look like notices are messages',
+    [type('Liked a message you sent me yesterday'), type('Хареса ми!'), type('the call ended, sorry'), type('he unsent a message?')],
+    ['text', 'text', 'text', 'text']);
+
+  const at = (iso, sender, text = 'x') => ({ ms: Date.parse(iso), sender, text });
+  const gap = chatStats({ messages: [at('2026-01-05T08:00Z', 'A'), at('2026-01-05T14:00Z', 'B'), at('2026-01-05T20:00:01Z', 'B')] }, 'A');
+  same('Exactly 6 h is a reply, more is a new conversation',
+    [gap.medianReplySeconds, gap.conversationStarts], [{ me: null, them: 21600 }, { me: 1, them: 1 }]);
+  const clocks = chatStats({ messages: ['28', '29', '30'].map(d => at(`2026-03-${d}T10:00Z`, 'A')) }, 'A');
+  same('Streak continues when the clocks change', clocks.longestStreakDays, 3);
+}
+
+const summary = document.querySelector('#summary');
+try {
+  await run();
+  summary.textContent = failed ? `❌ ${failed} failed, ${passed} passed` : `✅ All ${passed} tests passed`;
+} catch (error) {
+  console.error(error);
+  summary.textContent = `❌ Stopped: ${error.message}`;
+}
