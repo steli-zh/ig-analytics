@@ -18,9 +18,9 @@ This creates seven fake zips in `fake-data/`. They are not saved in Git, so run
 the command again whenever you need them. The right answers are in
 `fake-data/expected.json`, which is saved in Git.
 
-For the "Deeper trends" screen, `python tools/make_fake_trends.py` makes one more:
-a chat with warm messages, jokes and arguments. The right answers are at the top
-of that file.
+For the "Deeper trends" screen, `python tools/make_fake_trends.py` makes two more:
+a chat with warm messages, jokes and arguments, and a chat where one month is
+different. The right answers are at the top of that file.
 
 ## Open the website on this computer
 
@@ -47,7 +47,7 @@ The computer must be set to the Sofia time zone.
 - `js/game.js`: chooses the questions and gives points
 - `js/words/`: word lists, one file per language. Edit these to teach the website
   new words
-- `js/language.js`, `js/questions.js`, `js/balance.js`, `js/timing.js`, `js/switching.js`, `js/style.js`, `js/topics.js`, `js/warmth.js`, `js/friction.js`, `js/phrases.js`, `js/evidence.js`, `js/trends.js`, `js/trends-page.js`, `js/trends-worker.js`: the
+- `js/language.js`, `js/questions.js`, `js/balance.js`, `js/timing.js`, `js/switching.js`, `js/style.js`, `js/topics.js`, `js/changes.js`, `js/warmth.js`, `js/friction.js`, `js/phrases.js`, `js/evidence.js`, `js/trends.js`, `js/trends-page.js`, `js/trends-worker.js`: the
   "Deeper trends" screen
 - `js/read-export.js`: reads chats and followers from the zip
 - `js/text.js`: encoding fix, common words, emoji

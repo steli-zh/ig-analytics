@@ -1,5 +1,44 @@
 # Changelog
 
+## Step 18: Change over time, and the 5 most unusual findings
+
+**What changed**
+- New first section on the "Deeper trends" screen, "What stands out most": up to
+  5 findings, each with the period, the numbers, the usual numbers in this chat,
+  the sample size, the confidence and example messages.
+- New second section, "Change over time": messages a day, reply time, who starts,
+  warm and hard messages. Second half against first half, and bars per period.
+- `tools/make_fake_trends.py` makes a second fake chat, where March is different.
+- 19 new checks.
+
+**Why**
+- To see first what is special in this chat, without reading every section.
+
+**How it counts**
+- Each week, month, 3 months, half-year or year is compared with the rest of the
+  same chat. Never with other people or chats.
+- It looks at: number of messages, who writes and starts more, reply times, warm
+  and hard messages, topics, one very busy day, one very long silence.
+- A finding must be 1.5 times more or less (or 15 points for shares), and very
+  unlikely by chance. Days or weeks are compared, not single messages, so one
+  long evening about one thing is not a changed month.
+- The same thing in several periods is one finding, and at most 2 are topics.
+- When fewer than 5 things are clear, it shows fewer and says so.
+
+**Known limits**
+- In 48 random invented chats where nothing changes, there were 3 wrong findings.
+- Small changes are missed on purpose, and short chats often have no findings.
+- A change in the middle of a period is harder to see: periods follow the calendar.
+- Warm, hard and topics have the limits of their word lists.
+- "Not relevant" under Friction does not change these two sections.
+- It cannot know the reason, like a holiday, exams or living together.
+
+**How to test**
+- Tests page: "All 232 tests passed".
+- Website: run `python tools/make_fake_trends.py`, then open
+  `fake-data/fake-export-changes.zip`, "Deeper trends". The answers are at the
+  top of the Python file.
+
 ## Step 17: Topics
 
 **What changed**

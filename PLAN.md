@@ -50,7 +50,7 @@ One section at a time, on the "Deeper trends" screen. Details below.
   Each with a possible innocent explanation and a "not relevant" button.
   Also if language switches go with arguments.
 - [x] **17. Topics.** Frequent topics by period, which appeared or faded.
-- [ ] **18. Change over time, and the 5 most unusual findings** for this chat,
+- [x] **18. Change over time, and the 5 most unusual findings** for this chat,
   compared with its own baseline. Shown first on the screen.
 
 ## Deeper trends details
