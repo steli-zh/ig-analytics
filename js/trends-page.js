@@ -20,7 +20,7 @@ export async function showTrends(chat, me) {
   const run = showTrends.run = Symbol('run');
   const progress = part => { if (run === showTrends.run) $('trends-progress').value = part; };
 
-  const messages = chat.messages.map(m => ({ ms: m.ms, who: m.sender === me ? 'me' : 'them', text: m.text }));
+  const messages = chat.messages.map(m => ({ ms: m.ms, who: m.sender === me ? 'me' : 'them', type: m.type, text: m.text }));
   let trends = null;
   try {
     trends = await inWorker(messages, progress).catch(error => {
@@ -31,7 +31,7 @@ export async function showTrends(chat, me) {
   if (run !== showTrends.run) return;
   $('trends-progress').hidden = true;
   $('trends-status').textContent = trends ? '' : 'Something went wrong while reading this chat.';
-  if (trends) $('trends-results').append(languageCard(trends.language, chat.them));
+  if (trends) $('trends-results').append(languageCard(trends.language, chat.them), balanceCard(trends.balance, chat.them));
 }
 
 // The worker starts from code made by this page, not from a file. Only then does the page's privacy rule
@@ -68,8 +68,8 @@ function languageCard(language, them) {
   }
   card.append(
     el('p', 'small', `${number(count)} messages with words · ${confidence} confidence`),
-    el('p', 'legend', el('span', '', el('i', 'me'), 'You'), el('span', '', el('i', 'them'), them)),
-    ...groups.map(group => languageRow(group, total, them)));
+    legend(them),
+    ...groups.map(g => row(TITLES[g.name] || g.name, g, total, them, 'Show examples', g.examples.map(m => [m]))));
   if (bothSpellings.length) card.append(el('h3', '', 'Same word, both spellings'),
     el('ul', 'pairs', ...bothSpellings.map(({ cyrillic, latin }) => el('li', '', `${spelled(cyrillic)} = ${spelled(latin)}`))));
   if (unsupported.length) card.append(el('p', 'small',
@@ -80,15 +80,55 @@ function languageCard(language, them) {
 }
 const spelled = words => words.slice(0, 3).map(([word, n]) => `${word} (${number(n)})`).join(', ');
 
-function languageRow({ name, me, them: theirs, examples }, total, them) {
-  const bar = (who, n) => {
-    const share = total[who] ? n / total[who] : 0;
+/* ---------- balance ---------- */
+// Title, what it means, and the name of its examples.
+const BALANCE = {
+  messages: ['Messages', ''],
+  words: ['Words', ''],
+  starts: ['Starts the conversation', 'First to write after more than 6 hours of silence.', 'Show first messages'],
+  ends: ['Writes last', 'The last message before more than 6 hours of silence.', 'Show last messages'],
+  doubles: ['Double-texting', 'Writes again without a reply, 1 to 24 hours later.', 'Show examples'],
+  asked: ['Questions asked', 'Messages with "?", or that start like a question.', 'Show questions'],
+  replied: ['Questions that got a reply', 'The other person wrote something within 24 hours. It may not answer the question.', 'Show questions without a reply'],
+};
+
+function balanceCard(balance, them) {
+  const card = el('div', 'card', el('h2', '', 'Balance'));
+  if (!balance.messages.confidence) {
+    card.append(el('p', '', `Not enough data. This needs 30 messages, and this chat has ${balance.count}.`));
+    return card;
+  }
+  card.append(el('p', 'small', `${number(balance.count)} messages, ${day(balance.from)} – ${day(balance.to)}`), legend(them));
+  for (const [key, [title, meaning, button]] of Object.entries(BALANCE)) {
+    const { n, of, sample, unit, confidence, examples } = balance[key];
+    const rate = key === 'replied';
+    if (!confidence) {
+      card.append(el('div', 'language', el('h3', '', title), el('p', 'small',
+        `Not enough data: ${rate ? `needs 10 questions from each person, you asked ${of.me} and ${them} asked ${of.them}` : `needs ${key === 'words' ? 30 : 10}, found ${sample}`}.`)));
+      continue;
+    }
+    card.append(row(title, n, of, them, button, examples, { rate, notes: [meaning, `${number(sample)} ${unit} · ${confidence} confidence`] }));
+  }
+  card.append(el('p', 'small', 'Calls, reactions and deleted messages are not counted, so a question answered that way looks like one without a reply. A long pause can simply be sleep or work.'));
+  return card;
+}
+
+/* ---------- shared parts ---------- */
+const legend = them => el('p', 'legend', el('span', '', el('i', 'me'), 'You'), el('span', '', el('i', 'them'), them));
+
+// One bar for each person: n out of "of". Each example is a list of messages that belong together.
+function row(title, n, of, them, button, examples, { notes = [], rate } = {}) {
+  const bar = who => {
+    const share = of[who] ? n[who] / of[who] : 0;
     const fill = el('i', who);
     fill.style.width = `${100 * share}%`;
     const percent = share && share < 0.01 ? '<1%' : `${Math.round(100 * share)}%`;
-    return el('div', 'share', el('span', 'sr', who === 'me' ? 'You:' : `${them}:`), el('div', 'rail', fill), el('b', '', percent), el('span', '', number(n)));
+    return el('div', rate ? 'share rate' : 'share', el('span', 'sr', who === 'me' ? 'You:' : `${them}:`), el('div', 'rail', fill),
+      el('b', '', percent), el('span', '', rate ? `${number(n[who])}/${number(of[who])}` : number(n[who])));
   };
-  return el('div', 'language', el('h3', '', TITLES[name] || name), bar('me', me), bar('them', theirs),
-    el('details', '', el('summary', '', 'Show examples'), ...examples.map(m =>
-      el('p', `quote ${m.who}`, el('span', 'small', `${m.who === 'me' ? 'You' : them}, ${day(m.ms)}`), m.text))));
+  const quote = m => el('p', `quote ${m.who}`, el('span', 'small', `${m.who === 'me' ? 'You' : them}, ${day(m.ms)}, ${clock(m.ms)}`),
+    m.text || `(${m.type || 'no text'})`);
+  return el('div', 'language', el('h3', '', title), ...notes.filter(Boolean).map(text => el('p', 'small', text)), bar('me'), bar('them'),
+    examples.length ? el('details', '', el('summary', '', button), ...examples.map(list => el('div', 'example', ...list.map(quote)))) : '');
 }
+const clock = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });

@@ -170,12 +170,16 @@ i.them { background: var(--them); }
 .language { margin-top: 22px; }
 .language h3 { margin-bottom: 4px; }
 .share { display: grid; grid-template-columns: 1fr 44px 56px; align-items: center; gap: 8px; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.share.rate { grid-template-columns: 1fr 44px 84px; }
 .share b, .share > span { text-align: right; }
 .rail { height: 14px; border-radius: 4px; background: var(--tint); overflow: hidden; }
 .rail i { display: block; height: 100%; border-radius: 0 4px 4px 0; }
 .quote { width: fit-content; max-width: 92%; margin: 8px 0; padding: 10px 16px; border-radius: 18px 18px 18px 4px; background: var(--tint); overflow-wrap: anywhere; white-space: pre-line; }
 .quote.me { margin-left: auto; border-radius: 18px 18px 4px 18px; }
 .quote span { display: block; font-size: 13px; }
+.language p.small { margin-bottom: 4px; }
+.card .language + p.small { margin-top: 26px; }
+.example + .example { margin-top: 18px; }
 .pairs { list-style: none; margin: 0 0 12px; padding: 0; overflow-wrap: anywhere; }
 .pairs li { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .card h3:not(:first-child) { margin-top: 22px; }
