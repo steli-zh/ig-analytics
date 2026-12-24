@@ -1,0 +1,274 @@
+"""Make fake Instagram exports with KNOWN answers. No real data is used.
+
+Run:  python tools/make_fake_export.py
+
+Writes to fake-data/:
+  fake-export-full.zip         4 chats + followers + profile + some fake media
+  fake-export-single-chat.zip  1 chat, no follower data, no profile
+  expected.json                the right answers, used later by the tests
+
+The answers in EXPECTED are worked out by hand from the plan in main_chat().
+check() then reopens the zip, counts everything again, and stops if they differ.
+"""
+import json
+import re
+import statistics
+import sys
+import zipfile
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent.parent / "fake-data"
+SOFIA_WINTER = timezone(timedelta(hours=2))  # all dates are in winter: always UTC+2
+ME, MARIA, IVAN = "Alex Demo", "Мария Тестова", "Ivan Testov"
+HEART, HEART_PLAIN = "\u2764\ufe0f", "\u2764"  # look alike, but stored differently
+
+EXPECTED = {
+    "timezone": "Europe/Sofia",
+    "me": ME,
+    "conversation_gap_hours": 6,
+    "main_chat": {
+        "title": MARIA,
+        "messages": {"me": 91, "them": 102},
+        "conversation_starts": {"me": 25, "them": 18},
+        "median_reply_seconds": {"me": 120, "them": 480},
+        "busiest_hour": {"hour": 21, "messages": 112},
+        # ❤️ and ❤ must be added together, otherwise 😂 wrongly wins
+        "top_emoji": [["❤", 40], ["😂", 24], ["🇧🇬", 16], ["👍🏽", 12]],
+        # whole words, any case, not inside links
+        "words": {
+            "me": {"кафе": 24, "mnogo": 16, "кафенце": 12},
+            "them": {"утре": 24, "library": 16, "кафе": 0},
+        },
+        "active_days": 42,
+        "longest_streak_days": 42,
+    },
+    "tie_chat": {"title": IVAN, "messages": {"me": 6, "them": 6}},
+    "one_to_one_chats": 3,
+    "group_chats": 1,
+    "following": 12,
+    "followers": 9,
+    "follow_back": ["maria.testova", "ivan_testov", "fake.friend1", "fake.friend2",
+                    "fake.friend3", "fake.friend4", "fake.friend5"],
+    "not_following_back": ["fake.brand", "fake.singer", "fake.cafe", "fake.museum", "fake.runner"],
+}
+
+
+def message(sender, when, text=None, **extra):
+    m = {"sender_name": sender, "timestamp_ms": int(when.timestamp() * 1000)}
+    if text is not None:
+        m["content"] = text
+    return {**m, **extra}
+
+
+def main_chat():
+    """40 normal days, then 2 days full of tricky cases."""
+    msgs = []
+    for d in range(40):
+        kind = d % 5                         # 0, 1, 2: I start (24 days). 3, 4: Maria starts (16 days)
+        hour = [21, 21, 18, 21, 9][kind]
+        t = datetime(2026, 1, 5, hour, 10, tzinfo=SOFIA_WINTER) + timedelta(days=d)
+        heart = HEART if d % 2 == 0 else HEART_PLAIN
+        love = [{"reaction": "😍", "actor": MARIA}, {"reaction": "😍", "actor": ME}]  # not typed emoji
+
+        def say(sender, wait, text, **extra):
+            nonlocal t
+            t += timedelta(seconds=wait)
+            msgs.append(message(sender, t, text, **extra))
+
+        if kind <= 2:
+            say(ME, 0, "Кафе и разходка?" if d % 2 else "Да пием кафе, и да поговорим!", reactions=love)
+            say(ME, 30, f"аз съм тук {heart}")
+            say(MARIA, 480, "Не мога, утре? 😂")
+            say(MARIA, 20, "и да ми пишеш")
+            say(ME, 120, "ok, едно кафенце" if d % 2 == 0 else "ok, do it 👍🏽")
+        else:
+            say(MARIA, 0, "I am at the library, are you there?", reactions=love)
+            say(MARIA, 30, f"ti li si {heart}")
+            say(ME, 120, "da, mnogo sum umoren")
+            say(MARIA, 480, "и аз 🇧🇬")
+
+    # Tricky day 1: things that count, and things that must not.
+    noon = datetime(2026, 2, 14, 12, 0, tzinfo=SOFIA_WINTER)
+    at = lambda minute: noon + timedelta(minutes=minute)
+    msgs += [
+        message(MARIA, at(0), photos=[{"uri": "photos/1.jpg", "creation_timestamp": 1771063200}]),
+        message(ME, at(1), audio_files=[{"uri": "audio/1.mp4", "creation_timestamp": 1771063260}]),
+        message(MARIA, at(2), "Maria sent an attachment.", share={"link": "https://example.com/reel/1"}),
+        message(ME, at(3), sticker={"uri": "stickers/1.webp"}),
+        message(ME, at(4), "Liked a message"),                               # does not count
+        message(MARIA, at(5), f"Reacted {HEART} to your message "),          # does not count
+        message(ME, at(6), "Alex started a video call", call_duration=0),    # does not count
+        message(ME, at(7), is_unsent=True),                                  # does not count
+        message(MARIA, at(8), "The call ended early, or he unsent a message?"),  # normal text
+        message(MARIA, at(9), "виж https://example.com/кафе/кафе"),          # word is inside a link
+    ]
+    # Tricky day 2: 5 h of silence is a slow reply, 7.5 h is a new conversation.
+    day = datetime(2026, 2, 15, tzinfo=SOFIA_WINTER)
+    msgs += [
+        message(ME, day + timedelta(hours=8), "добро утро"),
+        message(MARIA, day + timedelta(hours=13), "hey"),
+        message(MARIA, day + timedelta(hours=20, minutes=30), "работя 👩‍💻"),
+    ]
+    return msgs
+
+
+def tie_chat():
+    msgs = []
+    for d in range(6):
+        t = datetime(2026, 1, 10 + d, 17, 0, tzinfo=SOFIA_WINTER)
+        msgs += [message(ME, t, "kade si be"), message(IVAN, t + timedelta(minutes=3), "idvam sled malko")]
+    return msgs
+
+
+def small_chat(*senders):
+    t = datetime(2026, 1, 20, 15, 0, tzinfo=SOFIA_WINTER)
+    return [message(s, t + timedelta(minutes=i), "fake message") for i, s in enumerate(senders)]
+
+
+def break_text(value):
+    """Copy Instagram's encoding bug: each UTF-8 byte is saved as its own character."""
+    if isinstance(value, str):
+        return value.encode("utf-8").decode("latin-1")
+    if isinstance(value, list):
+        return [break_text(v) for v in value]
+    if isinstance(value, dict):
+        return {k: break_text(v) for k, v in value.items()}
+    return value
+
+
+def write_zip(name, chats, extra_json=None, media=0):
+    path = OUT / name
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        def add(inner_path, data):
+            info = zipfile.ZipInfo(inner_path, (2026, 2, 16, 12, 0, 0))  # fixed date: same zip each run
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, data)
+
+        def add_json(inner_path, obj):
+            add(inner_path, json.dumps(break_text(obj), indent=2))
+
+        for folder, title, people, msgs in chats:
+            newest_first = sorted(msgs, key=lambda m: -m["timestamp_ms"])
+            for n, start in enumerate(range(0, len(newest_first), 100), 1):  # long chats use several files
+                add_json(f"your_instagram_activity/messages/inbox/{folder}/message_{n}.json", {
+                    "participants": [{"name": p} for p in people],
+                    "messages": newest_first[start:start + 100],
+                    "title": title,
+                    "thread_path": f"inbox/{folder}",
+                })
+        for inner_path, obj in (extra_json or {}).items():
+            add_json(inner_path, obj)
+        for i in range(media):  # the website must skip these
+            add(f"media/posts/202601/fake_{i}.jpg", b"not a real photo " * 5000)
+    return path
+
+
+def follow_files():
+    stamp = 1760000000
+    url = "https://www.instagram.com/"
+    following = EXPECTED["follow_back"] + EXPECTED["not_following_back"]
+    followers = EXPECTED["follow_back"] + ["fake.fan1", "fake.fan2"]
+    base = "connections/followers_and_following/"
+    return {
+        base + "following.json": {"relationships_following": [
+            {"title": u, "string_list_data": [{"href": url + "_u/" + u, "timestamp": stamp}]} for u in following]},
+        base + "followers_1.json": [
+            {"title": "", "media_list_data": [],
+             "string_list_data": [{"href": url + u, "value": u, "timestamp": stamp}]} for u in followers],
+    }
+
+
+def check(path):
+    """Read the finished zip and count again, without using the plan above."""
+    msgs = []
+    names = {}
+    fix = lambda s: s.encode("latin-1").decode("utf-8")
+    with zipfile.ZipFile(path) as z:
+        for p in z.namelist():
+            if "/inbox/mariya" in p:
+                msgs += json.loads(z.read(p))["messages"]
+            if "followers_and_following" in p:
+                data = json.loads(z.read(p))
+                rows = data if isinstance(data, list) else data["relationships_following"]
+                names[p.rsplit("/", 1)[1]] = {r["title"] or r["string_list_data"][0]["value"] for r in rows}
+    msgs.sort(key=lambda m: m["timestamp_ms"])
+
+    count, starts, hours, emoji = Counter(), Counter(), Counter(), Counter()
+    replies, words, days = {"me": [], "them": []}, {"me": Counter(), "them": Counter()}, set()
+    previous = None
+    for m in msgs:
+        text = fix(m.get("content", ""))
+        if m.get("is_unsent") or "call_duration" in m or text == "Liked a message" or text.startswith("Reacted "):
+            continue
+        who = "me" if fix(m["sender_name"]) == ME else "them"
+        seconds = m["timestamp_ms"] / 1000
+        when = datetime.fromtimestamp(seconds, SOFIA_WINTER)
+        count[who] += 1
+        hours[when.hour] += 1
+        days.add(when.date())
+        if previous is None or seconds - previous[1] > 6 * 3600:
+            starts[who] += 1
+        elif previous[0] != who:
+            replies[who].append(seconds - previous[1])
+        previous = (who, seconds)
+        if "share" not in m:
+            words[who].update(re.findall(r"\w+", re.sub(r"https?://\S+", " ", text).lower()))
+            for e, _ in EXPECTED["main_chat"]["top_emoji"]:
+                emoji[e] += text.count(e)
+
+    longest = run = 0
+    for day in sorted(days):
+        run = run + 1 if day - timedelta(days=1) in days else 1
+        longest = max(longest, run)
+
+    want = EXPECTED["main_chat"]
+    hour, hour_count = hours.most_common(1)[0]
+    found = {
+        "title": MARIA,
+        "messages": dict(count),
+        "conversation_starts": dict(starts),
+        "median_reply_seconds": {k: statistics.median(v) for k, v in replies.items()},
+        "busiest_hour": {"hour": hour, "messages": hour_count},
+        "top_emoji": [list(pair) for pair in emoji.most_common()],
+        "words": {who: {w: words[who][w] for w in want["words"][who]} for who in words},
+        "active_days": len(days),
+        "longest_streak_days": longest,
+    }
+    problems = [f"{k}: expected {want[k]}, found {found[k]}" for k in want if found[k] != want[k]]
+    if names:
+        following, followers = names["following.json"], names["followers_1.json"]
+        if (len(following), len(followers)) != (EXPECTED["following"], EXPECTED["followers"]) \
+                or following & followers != set(EXPECTED["follow_back"]) \
+                or following - followers != set(EXPECTED["not_following_back"]):
+            problems.append("follower lists do not match")
+    if problems:
+        sys.exit(f"{path.name} does NOT match the expected answers:\n  " + "\n  ".join(problems))
+    print(f"OK  {path.name}  ({path.stat().st_size // 1024} KB)")
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    OUT.mkdir(exist_ok=True)
+    maria = ("mariyatestova_1000000001", MARIA, [MARIA, ME], main_chat())
+    chats = [
+        maria,
+        ("ivantestov_1000000002", IVAN, [IVAN, ME], tie_chat()),
+        ("fakegroup_1000000003", "Fake Group 🎉", [MARIA, IVAN, ME], small_chat(MARIA, IVAN, ME, IVAN)),
+        ("instagramuser_1000000004", "Instagram User", ["Instagram User", ME], small_chat("Instagram User", ME)),
+    ]
+    profile = {"personal_information/personal_information/personal_information.json": {
+        "profile_user": [{"string_map_data": {"Username": {"value": "alex.demo"}, "Name": {"value": ME}}}]}}
+
+    full = write_zip("fake-export-full.zip", chats, {**follow_files(), **profile}, media=5)
+    single = write_zip("fake-export-single-chat.zip", [maria])
+    check(full)
+    check(single)
+    (OUT / "expected.json").write_text(
+        json.dumps(EXPECTED, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print("OK  expected.json")
+
+
+if __name__ == "__main__":
+    main()

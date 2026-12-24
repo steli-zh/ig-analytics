@@ -1,0 +1,83 @@
+{
+  "timezone": "Europe/Sofia",
+  "me": "Alex Demo",
+  "conversation_gap_hours": 6,
+  "main_chat": {
+    "title": "Мария Тестова",
+    "messages": {
+      "me": 91,
+      "them": 102
+    },
+    "conversation_starts": {
+      "me": 25,
+      "them": 18
+    },
+    "median_reply_seconds": {
+      "me": 120,
+      "them": 480
+    },
+    "busiest_hour": {
+      "hour": 21,
+      "messages": 112
+    },
+    "top_emoji": [
+      [
+        "❤",
+        40
+      ],
+      [
+        "😂",
+        24
+      ],
+      [
+        "🇧🇬",
+        16
+      ],
+      [
+        "👍🏽",
+        12
+      ]
+    ],
+    "words": {
+      "me": {
+        "кафе": 24,
+        "mnogo": 16,
+        "кафенце": 12
+      },
+      "them": {
+        "утре": 24,
+        "library": 16,
+        "кафе": 0
+      }
+    },
+    "active_days": 42,
+    "longest_streak_days": 42
+  },
+  "tie_chat": {
+    "title": "Ivan Testov",
+    "messages": {
+      "me": 6,
+      "them": 6
+    }
+  },
+  "one_to_one_chats": 3,
+  "group_chats": 1,
+  "following": 12,
+  "followers": 9,
+  "follow_back": [
+    "maria.testova",
+    "ivan_testov",
+    "fake.friend1",
+    "fake.friend2",
+    "fake.friend3",
+    "fake.friend4",
+    "fake.friend5"
+  ],
+  "not_following_back": [
+    "fake.brand",
+    "fake.singer",
+    "fake.cafe",
+    "fake.museum",
+    "fake.runner"
+  ]
+}

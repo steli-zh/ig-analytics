@@ -1,0 +1,68 @@
+# Plan
+
+Goal: on a phone and a laptop, upload a real Instagram export, play 10
+questions, and see correct stats.
+
+## Steps
+
+- [x] **1. Safe setup and fake data.** Git ignores zips and exports. A script
+  makes fake exports with known answers.
+  *Check: the fake zips exist, and Git ignores a test zip.*
+- [ ] **2. Reading and stats.** Move over the old tool's logic with the fixes
+  below. Test it on a simple page in the browser.
+  *Check: the results match `fake-data/expected.json`.*
+- [ ] **3. Upload and pick a chat, put online early.** Clear errors for HTML
+  exports, and support for exports split into several zips.
+  *Check: a real export opens on phone and laptop.*
+- [ ] **4. Game logic.** Choosing questions, scoring and skipping.
+  *Check: a plain version plays all 10 questions.*
+- [ ] **5. Design.** Bold colours, one question per screen, animated reveals.
+  *Check: one screen is approved before the rest is styled.*
+- [ ] **6. Score, full stats and export guide.**
+  *Check: a friend can follow the guide without help.*
+- [ ] **7. Final test.** Compare with the old tool, explain differences, and
+  confirm that no data is sent out.
+
+## Decisions
+
+- One-to-one chats only, no groups.
+- The follow question uses a random account the player follows.
+- Texts, photos, voice notes, reels and stickers count as messages. Calls,
+  unsent messages and "liked a message" notices do not.
+- A new conversation starts after 6 hours of silence. Reply speed is the median.
+- Number guesses use a slider, with up to 100 points for closeness. Either/or
+  questions give 100 or 0.
+- The code can be public. Real chats are never in it.
+
+## The 10 questions
+
+1. Who sends more messages?
+2. How many did you send?
+3. How many did they send?
+4. How many times did you say "[word]"?
+5. The same, with a second word
+6. Busiest texting hour?
+7. Most used emoji?
+8. Who replies faster?
+9. Who starts more conversations?
+10. Does @user follow you back? (a third word question if there is no follower data)
+
+## Tech
+
+- Plain HTML, CSS and JavaScript. No framework and no build step.
+- GitHub Pages for free hosting.
+- zip.js, stored with the site, reads only the needed files from the zip.
+- A browser rule in the page (Content Security Policy) blocks sending data out.
+
+## Fixes needed when reusing the old tool
+
+- Replace JSZip, which loads the whole zip into memory.
+- Write a common-word filter for English and Bulgarian (Cyrillic and Latin letters).
+- Ask the player to confirm which person they are.
+- Do not count notices as messages, including notices in Bulgarian.
+- Count ❤ and ❤️ as one emoji, and include flags.
+
+## Not in version 1
+
+Accounts, database, AI analysis, multiplayer, leaderboards, native app, other
+platforms.

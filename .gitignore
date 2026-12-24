@@ -1,0 +1,32 @@
+# PRIVACY: real chats must never enter Git.
+
+# Any zip (Instagram exports, and the generated fake ones)
+*.[zZ][iI][pP]
+
+# An Instagram export that was unzipped inside this folder
+[iI]nstagram-*/
+[mM]eta-*/
+your_instagram_activity/
+connections/
+personal_information/
+logged_information/
+ads_information/
+apps_and_websites_off_of_instagram/
+security_and_login_information/
+preferences/
+media/
+
+# Loose files copied out of an export
+message_*.json
+message_*.html
+followers*.json
+following*.json
+personal_information.json
+
+# A place for anything private
+private/
+
+# Computer clutter
+__pycache__/
+.DS_Store
+Thumbs.db
