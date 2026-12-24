@@ -9,6 +9,8 @@
 <title>Guess Your Chat</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/game.css">
+<meta name="theme-color" content="#fff8ec">
 </head>
 <body>
 <main>
@@ -93,14 +95,18 @@
   </section>
 
   <section id="game" hidden>
-    <p id="count" class="small"></p>
+    <div id="steps" aria-hidden="true"></div>
+    <p class="status"><span id="count"></span><span id="points"></span></p>
     <h1 id="question" tabindex="-1"></h1>
     <div id="options" class="list"></div>
     <div id="slider" hidden>
       <output id="value" for="range"></output>
       <div class="row">
         <button id="less" aria-label="Less">−</button>
-        <input type="range" id="range" aria-labelledby="question">
+        <div class="track">
+          <input type="range" id="range" aria-labelledby="question">
+          <i id="mark" hidden></i>
+        </div>
         <button id="more" aria-label="More">+</button>
       </div>
       <button id="lock" class="main">Lock in my guess</button>
@@ -108,6 +114,7 @@
     <div id="answer" role="status"></div>
     <button id="next" class="main" hidden></button>
     <button id="skip" class="link">Skip to the stats</button>
+    <div id="burst" aria-hidden="true"></div>
   </section>
 
   <section id="score" hidden>

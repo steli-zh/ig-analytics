@@ -11,12 +11,20 @@ const SCREENS = ['home', 'reading', 'choice', 'followers', 'me', 'chats', 'game'
 let data = null;  // the export, only in this tab's memory: closing the tab forgets it
 let me = '';      // the player's name in the chats
 let chats = [];   // chats the player can pick
-let game = null;  // { them, stats, questions, results } of the current game
+let game = null;  // { them, stats, questions, results, onScreen } of the current game
 
 /* ---------- screens ---------- */
 function show(screen) {
   for (const id of SCREENS) $(id).hidden = id !== screen;
+  document.body.dataset.screen = screen;
+  matchBrowserColour();
   window.scrollTo(0, 0);
+}
+// The phone's browser bar gets the same colour as the page.
+function matchBrowserColour() {
+  const style = getComputedStyle(document.body);
+  const colour = document.body.dataset.screen === 'game' ? style.getPropertyValue('--bg').trim() : '#fff8ec';
+  document.querySelector('meta[name="theme-color"]').content = colour;
 }
 // Like show(), but the phone's Back button returns to the screen before it.
 function goTo(screen) {
@@ -121,14 +129,30 @@ function startGame(them, stats) {
 }
 const current = () => game.questions[game.results.length];
 
+const COLOURS = 6; // see css/game.css
+const TYPING = 900; // how long the "typing…" dots show, in ms
+let reveal = 0; // timer of the reveal that is waiting
+
 function showQuestion() {
+  clearTimeout(reveal);
+  game.onScreen = game.results.length;
   const q = current();
-  $('count').textContent = `Question ${game.results.length + 1} of ${game.questions.length} · ${total()} points`;
+  document.body.dataset.colour = game.results.length % COLOURS;
+  matchBrowserColour();
+  $('game').classList.remove('enter');
+  void $('game').offsetWidth; // lets the same animation start again
+  $('game').classList.add('enter');
+  drawProgress();
+  $('count').textContent = `Question ${game.results.length + 1} of ${game.questions.length}`;
   $('question').textContent = q.text;
+  $('question').classList.toggle('long', q.text.length > 34);
+  $('burst').replaceChildren();
+  $('mark').hidden = true;
   $('answer').replaceChildren();
   $('next').hidden = true;
   $('skip').hidden = false;
 
+  $('options').className = `list ${q.options?.[0].value === 'me' ? 'bubbles' : 'emojis'}`;
   $('options').replaceChildren(...(q.options || []).map(({ value, label }) => {
     const el = button(label, '', () => answer(value));
     el.dataset.value = value;
@@ -140,8 +164,19 @@ function showQuestion() {
     Object.assign($('range'), { min: q.min, max: q.max, step: q.step });
     $('range').value = Math.round((q.min + q.max) / 2);
     setSliderEnabled(true);
+    $('lock').hidden = false;
     drawValue();
   }
+}
+
+function drawProgress() {
+  $('points').textContent = `${total()} points`;
+  $('steps').replaceChildren(...game.questions.map((_, i) => {
+    const step = document.createElement('i');
+    step.classList.toggle('now', i === game.onScreen);
+    step.style.setProperty('--won', `${game.results[i]?.won ?? 0}%`);
+    return step;
+  }));
 }
 
 function guessLabel(q, guess) {
@@ -149,9 +184,13 @@ function guessLabel(q, guess) {
   return q.hour ? hourLabel(guess) : `${guess.toLocaleString('en-US')} ${q.unit}`;
 }
 function drawValue() {
-  const text = guessLabel(current(), $('range').valueAsNumber);
-  $('value').textContent = text;
-  $('range').setAttribute('aria-valuetext', text);
+  const q = current(), guess = $('range').valueAsNumber;
+  const big = document.createElement('b');
+  big.textContent = q.hour ? hourLabel(guess) : guess.toLocaleString('en-US');
+  $('value').replaceChildren(big, q.hour ? 'is my guess' : q.unit);
+  $('value').classList.toggle('hour', Boolean(q.hour));
+  $('range').style.setProperty('--at', `${(100 * (guess - q.min)) / (q.max - q.min)}%`);
+  $('range').setAttribute('aria-valuetext', guessLabel(q, guess));
 }
 function setSliderEnabled(on) {
   for (const id of ['range', 'less', 'more', 'lock']) $(id).disabled = !on;
@@ -165,17 +204,64 @@ function answer(guess) {
   const q = current();
   const won = points(q, guess);
   setSliderEnabled(false);
+  $('lock').hidden = true;
+  $('game').classList.remove('enter');
   for (const el of $('options').children) {
     el.disabled = true;
+    if (el.dataset.value === guess) el.classList.add('picked');
+  }
+  game.results.push({ q, guess, won });
+
+  const typing = document.createElement('div');
+  typing.className = 'reply typing';
+  typing.append(...[1, 2, 3].map(() => document.createElement('i')));
+  typing.setAttribute('aria-hidden', 'true');
+  $('answer').replaceChildren(typing);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  reveal = setTimeout(() => showAnswer(q, guess, won), calm ? 0 : TYPING);
+}
+
+function showAnswer(q, guess, won) {
+  for (const el of $('options').children) {
+    el.classList.remove('picked');
     if (el.dataset.value === q.answer) el.classList.add('right');
     else if (el.dataset.value === guess) el.classList.add('wrong');
   }
-  $('answer').replaceChildren(paragraph(`+${won} points`, 'points'), paragraph(q.reveal));
-  game.results.push({ q, guess, won });
+  if (q.type === 'number') {
+    $('mark').style.setProperty('--answer', (q.answer - q.min) / (q.max - q.min));
+    $('mark').hidden = false;
+  }
+  const score = paragraph(`+${won} points`, 'points');
+  const verdict = document.createElement('small');
+  verdict.textContent = verdictFor(q, won);
+  score.prepend(verdict);
+  $('answer').replaceChildren(paragraph(q.reveal, 'reply'), score);
+  if (won === 100) burst();
+
+  drawProgress();
   $('next').textContent = current() ? 'Next question' : 'See my score';
   $('next').hidden = false;
   $('skip').hidden = !current(); // after the last question, the main button goes to the same place
   $('next').focus();
+}
+
+function verdictFor(q, won) {
+  if (q.type === 'choice') return won ? 'Correct!' : 'Nope!';
+  if (won === 100) return 'Bullseye!';
+  if (won >= 80) return 'So close!';
+  if (won >= 50) return 'Not bad!';
+  return won ? 'Way off!' : 'Not even close!';
+}
+
+function burst() {
+  $('burst').replaceChildren(...Array.from({ length: 16 }, (_, i) => {
+    const bit = document.createElement('i');
+    const angle = (i / 16) * 2 * Math.PI, far = 120 + 80 * Math.random();
+    bit.style.setProperty('--x', `${Math.cos(angle) * far}px`);
+    bit.style.setProperty('--y', `${Math.sin(angle) * far * 1.4}px`);
+    bit.style.setProperty('--turn', `${Math.random() * 360 - 180}deg`);
+    return bit;
+  }));
 }
 
 $('next').addEventListener('click', () => {
@@ -188,6 +274,7 @@ $('next').addEventListener('click', () => {
 $('skip').addEventListener('click', finish);
 
 function finish() {
+  clearTimeout(reveal);
   showScore();
   history.replaceState({ screen: 'score' }, ''); // Back goes to the chat list, not to the last question
   show('score');

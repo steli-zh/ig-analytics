@@ -1,0 +1,142 @@
+/* The question screen. Idea: a chat. Answers are speech bubbles, and the real answer is "typing…" first. */
+
+body[data-screen="game"] { background: var(--bg); color: var(--ink); transition: background-color .35s; }
+[data-screen="game"] main { padding: 0; }
+
+/* One colour per question. --ink is for text and buttons, and is always easy to read on --bg. */
+body { --dark: #1b0b2e; --paper: #fff; --ink: var(--dark); }
+body[data-colour="0"] { --bg: #ff6b4a; }
+body[data-colour="1"] { --bg: #ffc928; }
+body[data-colour="2"] { --bg: #6a3df5; --ink: #fff; }
+body[data-colour="3"] { --bg: #2fd69a; }
+body[data-colour="4"] { --bg: #ff8ac6; }
+body[data-colour="5"] { --bg: #4cc3ff; }
+
+#game {
+  display: flex; flex-direction: column;
+  min-height: 100vh; min-height: 100svh;
+  padding: 16px 20px max(12px, env(safe-area-inset-bottom));
+  font-family: ui-rounded, system-ui, sans-serif;
+}
+#game :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ---------- top: one bar per question, filled by its points ---------- */
+#steps { display: flex; gap: 4px; }
+#steps i { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 22%, transparent); overflow: hidden; }
+#steps i::before { content: ""; display: block; height: 100%; width: var(--won, 0%); border-radius: 4px; background: var(--ink); transition: width .5s; }
+#steps i.now { box-shadow: 0 0 0 2px var(--ink); }
+.status { display: flex; justify-content: space-between; margin: 10px 0 0; font-size: 15px; font-weight: 700; }
+
+/* ---------- question ---------- */
+#game #question {
+  margin: clamp(20px, 5svh, 48px) 0 clamp(20px, 4svh, 36px);
+  font-size: clamp(32px, 10vw, 56px); font-weight: 900; line-height: 1.02; letter-spacing: -.03em; text-wrap: balance;
+}
+#game #question.long { font-size: clamp(28px, 8vw, 46px); }
+#game #question:focus { outline: none; }
+
+/* ---------- choices: chat bubbles, or a grid of emoji ---------- */
+#game .list { gap: 14px; }
+#game .list button {
+  position: relative; width: auto; max-width: 88%; min-width: 55%; padding: 28px; border: 0;
+  font-size: 28px; line-height: 1.15; transition: transform .15s, opacity .3s;
+}
+#game .list button:active:enabled { transform: scale(.96); }
+#game .bubbles b, #game #question { font-weight: 900; }
+#game .bubbles button { justify-self: start; background: var(--paper); color: var(--dark); border-radius: 30px 30px 30px 6px; }
+#game .bubbles button[data-value="me"] { justify-self: end; background: var(--dark); color: var(--paper); border-radius: 30px 30px 6px 30px; text-align: right; }
+#game .emojis { grid-template-columns: 1fr 1fr; }
+#game .emojis button { max-width: none; padding: 14px; border-radius: 30px; background: var(--paper); font-size: 60px; text-align: center; }
+
+#game .list button.picked { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ink); }
+#game .list button.wrong { opacity: .5; }
+#game .list button.right { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ink); }
+#game .list button.right::after, #game .list button.wrong::after {
+  position: absolute; top: -12px; right: -8px; display: grid; place-items: center; width: 36px; height: 36px;
+  border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 20px; font-weight: 900;
+}
+#game .list button.right::after { content: "✓"; }
+#game .list button.wrong::after { content: "✕"; }
+
+/* ---------- number guess: your bubble and a chunky slider ---------- */
+#game #value {
+  width: fit-content; margin: 0 0 20px auto; padding: 12px 26px 14px; border-radius: 30px 30px 6px 30px;
+  background: var(--dark); color: var(--paper); font-size: 18px; font-weight: 700; text-align: right; line-height: 1.1;
+}
+#value b { display: block; font-size: clamp(48px, 16vw, 76px); font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+#value.hour b { font-size: clamp(30px, 10vw, 48px); padding: 8px 0; }
+#game .row { gap: 10px; margin-bottom: 36px; }
+#game .row button { border: 0; width: 48px; height: 48px; background: var(--ink); color: var(--bg); font-size: 28px; font-weight: 900; }
+.track { position: relative; flex: 1; min-width: 0; --thumb: 40px; }
+#game #range {
+  display: block; width: 100%; height: 48px; margin: 0; appearance: none; background: none; cursor: pointer; touch-action: pan-y;
+  --fill: linear-gradient(to right, var(--ink) var(--at), color-mix(in srgb, var(--ink) 25%, transparent) var(--at));
+}
+#range::-webkit-slider-runnable-track { height: 16px; border-radius: 8px; background: var(--fill); }
+#range::-moz-range-track { height: 16px; border-radius: 8px; background: var(--fill); }
+#range::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -12px; border: 6px solid var(--ink); border-radius: 50%; background: var(--paper); }
+#range::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 6px solid var(--ink); border-radius: 50%; background: var(--paper); }
+/* A flag on the slider at the right answer */
+#mark { position: absolute; top: 14px; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--answer)); width: 4px; height: 44px; margin-left: -2px; border-radius: 2px; background: var(--ink); pointer-events: none; }
+#mark::before { content: "✓"; position: absolute; top: 100%; left: 50%; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--bg); font-weight: 900; font-size: 16px; transform: translateX(-50%); }
+
+/* ---------- reveal ---------- */
+#answer { min-height: 116px; margin: 22px 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+#answer .reply { max-width: 100%; margin: 0; padding: 14px 22px; border-radius: 26px 26px 26px 6px; background: var(--paper); color: var(--dark); font-size: 20px; font-weight: 700; line-height: 1.25; }
+#answer .points { margin: 0; padding: 8px 16px; border: 3px solid var(--ink); border-radius: 14px; font-size: 22px; font-weight: 900; line-height: 1.1; transform: rotate(-4deg); }
+#answer .points small { display: block; font-size: 15px; font-weight: 700; }
+.typing { display: flex; gap: 7px; }
+.typing i { width: 11px; height: 11px; border-radius: 50%; background: var(--dark); opacity: .35; }
+
+/* ---------- buttons ---------- */
+#game .main { padding: 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 20px; font-weight: 800; }
+#game #next { margin-top: auto; }
+#game .link { margin-top: 8px; color: var(--ink); font-size: 16px; }
+#game #next[hidden] + #skip { margin-top: auto; }
+
+/* ---------- motion, off for people who asked their device for less ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .enter #question, .enter #options > *, .enter #value, .enter .row, .enter #lock { animation: rise .45s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+  .enter #options > :nth-child(1), .enter #value { animation-delay: .1s; }
+  .enter #options > :nth-child(2), .enter .row { animation-delay: .18s; }
+  .enter #options > :nth-child(3), .enter #lock { animation-delay: .26s; }
+  .enter #options > :nth-child(4) { animation-delay: .34s; }
+  .reply { animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); transform-origin: left bottom; }
+  #answer .points { animation: stamp .4s .2s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+  #mark { animation: drop .4s cubic-bezier(.2, 1.6, .4, 1); }
+  .typing i { animation: dot 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; }
+  .typing i:nth-child(3) { animation-delay: .3s; }
+  #burst i { animation: fly .9s ease-out forwards; }
+}
+@media (prefers-reduced-motion: reduce) { body[data-screen="game"], #steps i::before { transition: none; } #burst { display: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+@keyframes pop { from { opacity: 0; transform: scale(.4); } }
+@keyframes stamp { from { opacity: 0; transform: rotate(8deg) scale(2); } }
+@keyframes drop { from { opacity: 0; transform: translateY(30px); } }
+@keyframes dot { 30% { opacity: 1; transform: translateY(-5px); } 60% { opacity: .35; transform: none; } }
+
+/* 100 points: a burst of small bubbles */
+#burst { position: fixed; left: 50%; top: 55%; pointer-events: none; }
+#burst i { position: absolute; width: 26px; height: 20px; border-radius: 10px 10px 10px 2px; opacity: 0; background: var(--ink); }
+#burst i:nth-child(even) { background: var(--paper); border-radius: 10px 10px 2px 10px; }
+@keyframes fly { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--turn)); } }
+
+/* ---------- short phones: less empty space, so the next button fits ---------- */
+@media (max-height: 720px) {
+  #game { padding-top: 10px; }
+  .status { margin-top: 6px; }
+  #game #question { margin: 14px 0; font-size: clamp(26px, 8vw, 34px); }
+  #game #question.long { font-size: clamp(24px, 7vw, 30px); }
+  #game .bubbles button { padding: 18px 24px; font-size: 24px; }
+  #game .emojis button { padding: 8px; font-size: 48px; }
+  #game #value { margin-bottom: 8px; padding: 8px 22px 10px; }
+  #value b { font-size: 46px; }
+  #value.hour b { font-size: 30px; padding: 4px 0; }
+  #game .row { margin-bottom: 26px; }
+  #answer { min-height: 0; margin: 12px 0 10px; gap: 8px 12px; }
+  #answer .reply { padding: 10px 18px; font-size: 18px; }
+  #answer .points { padding: 5px 12px; font-size: 19px; }
+  #game .main { padding: 14px; }
+  #game .link { margin-top: 2px; }
+}
