@@ -5,20 +5,20 @@
 **What changed**
 - Picking a chat starts a game of 10 questions, with the answer and points after
   each guess, then a score and a list of all answers.
-- "Play again" makes new word and follow questions.
-- 15 new checks, including 300 random games.
+- "Play again" can choose other words.
+- 14 new checks, including 300 random games.
 
 **Why**
 - Ties and missing data are never asked, because there is no fair answer. A spare
   question takes their place.
 - The end of each slider is random, so its length does not give the answer away.
-- The follow question picks yes or no first, then an account, so always
-  answering "yes" does not win.
+- All questions are about the picked chat. The planned follow question was removed:
+  followers get their own page in step 5.
 - The first answer shows only who sends more, not the numbers, because those are
   the next two questions.
 
 **How to test**
-- Tests page: "All 68 tests passed".
+- Tests page: "All 67 tests passed".
 - Website: choose `fake-data/fake-export-full.zip`, "Alex Demo", "Мария Тестова".
   You sent 91 messages and she sent 102.
 

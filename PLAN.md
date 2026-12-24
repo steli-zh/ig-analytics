@@ -34,7 +34,6 @@ questions, and see correct stats.
 - Three lists: don't follow me back, I don't follow back, mutual.
 - Search by username, sort by name or follow date, link to each profile.
 - Note: "Based on your export date. Choose All time, or some people may be missing."
-- Warning before opening: this page can spoil the follow question in the game.
 - No follower data, or only one of the two lists: explain how to export both.
 
 **Changes to existing code**
@@ -51,12 +50,13 @@ questions, and see correct stats.
 - Totals, all three lists, search, both sort orders, and missing dates.
 - Followers-only JSON works, followers-only HTML is explained, and only one of
   the two lists is handled.
-- The follow question and all earlier tests still pass.
+- All earlier tests still pass.
 
 ## Decisions
 
 - One-to-one chats only, no groups.
-- The follow question uses a random account the player follows.
+- The game asks only about the picked chat. Followers are a separate page that
+  shows the answer directly, without a question.
 - Texts, photos, voice notes, reels and stickers count as messages. Calls,
   unsent messages and "liked a message" notices do not.
 - A new conversation starts after 6 hours of silence. Reply speed is the median.
@@ -79,11 +79,11 @@ questions, and see correct stats.
 3. How many did they send?
 4. How many times did you say "[word]"?
 5. The same, with a second word
-6. Busiest texting hour?
-7. Most used emoji?
-8. Who replies faster?
-9. Who starts more conversations?
-10. Does @user follow you back? (a third word question if there is no follower data)
+6. The same, with a third word
+7. Busiest texting hour?
+8. Most used emoji?
+9. Who replies faster?
+10. Who starts more conversations?
 
 ## Tech
 
