@@ -4,6 +4,7 @@ import { balanceTrends } from './balance.js';
 import { confidence, spread } from './evidence.js';
 import { styleTrends, styleWords } from './style.js';
 import { clearLanguage, switchingTrends } from './switching.js';
+import { themeReader, topicTrends } from './topics.js';
 import { warmthReader, warmthTrends } from './warmth.js';
 import { emojiIn } from './text.js';
 import { timingTrends } from './timing.js';
@@ -21,7 +22,8 @@ export async function findTrends(messages, onProgress = () => {}) {
   const readWord = wordReader(chatWords(messages.map(m => m.text)));
   const isQuestion = questionReader(readWord);
   const language = languageTrends();
-  const questions = [], languages = [], words = [], warm = [], hard = [];
+  const questions = [], languages = [], words = [], warm = [], hard = [], themes = [];
+  const readThemes = themeReader(readWord);
   const readWarmth = warmthReader(), readFriction = frictionReader();
   // Finding languages is the slow part, so each message is read only once, for all sections.
   for (const [i, message] of messages.entries()) {
@@ -33,6 +35,7 @@ export async function findTrends(messages, onProgress = () => {}) {
     words.push(styleWords(reading));
     const known = hasWordLists(message.text, reading);
     warm.push(known ? readWarmth(message.text, reading) : null);
+    themes.push(known && words.at(-1).keys.length ? readThemes(words.at(-1)) : null);
     hard.push(known ? readFriction(message.text, reading) : null);
   }
   await pause(0.7); // the rest is one long step
@@ -46,6 +49,7 @@ export async function findTrends(messages, onProgress = () => {}) {
     style: styleTrends(messages, words),
     warmth: warmthTrends(messages, warm),
     friction,
+    topics: topicTrends(messages, words, themes, readWord),
   };
 }
 

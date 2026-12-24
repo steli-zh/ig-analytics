@@ -110,3 +110,31 @@ export const insultWith = 'you u such a';
 export const kindWords = `impress disappoint fail won laugh smile happy help helped right know best proud support love good great better feel special beautiful amazing safe there`;
 export const reported = 'told tell tells said says say saying';
 export const playful = 'jk kidding joking joke lmao lmfao rofl xd xdd';
+
+/* ---------- topics ---------- */
+// The names must be the same as in bulgarian.js. One form of each word is enough: "movie" also finds "movies".
+export const topics = {
+  Work: 'work job boss office salary colleague coworker project client meeting contract company shift interview internship business',
+  'School and exams': 'school university uni college exam test teacher professor lesson lecture homework class semester grade study essay thesis math',
+  Food: 'food lunch dinner breakfast coffee pizza burger salad soup cheese milk bread chocolate cake icecream restaurant cook recipe meat chicken fruit sushi hungry potato egg',
+  Travel: 'sea beach mountain vacation holiday trip travel flight plane ticket hotel airport suitcase passport abroad airbnb hostel visa booking',
+  Health: 'sick hospital doctor medicine pill fever flu cough dentist tooth pain virus pharmacy surgery antibiotics headache',
+  Money: 'money bank loan credit bill rent cash budget tax savings expensive euro dollar',
+  'Films and series': 'movie film series episode cinema actor actress season trailer director netflix',
+  Music: 'music song concert album singer guitar piano dj festival playlist spotify band',
+  Sport: 'sport gym workout training match football soccer volleyball basketball tennis team running swimming yoga goal coach',
+  Games: 'game gamer playstation xbox minecraft fortnite level server gaming',
+  Family: 'mom mum mother dad father brother sister grandma grandpa aunt uncle cousin family parents daughter son',
+  Pets: 'dog cat puppy kitten vet leash breed hamster parrot',
+  'Clothes and shopping': 'clothes dress shoes jeans shirt jacket bag shop store mall shopping sale size order delivery skirt sneakers',
+  'Going out': 'party bar club disco beer wine vodka cocktail whiskey birthday drunk alcohol hangover',
+  Weather: 'weather rain snow sunny cold heat wind storm cloudy fog degrees forecast',
+  'Cars and transport': 'car driver parking train bus metro subway taxi tram traffic fuel tire crash driving',
+  Technology: 'phone laptop computer app internet password charger battery software printer headphones update wifi',
+  'Books and news': 'book novel author library news election politics newspaper article protest',
+};
+export const notTopics = `caring today tomorrow yesterday tonight morning evening night later soon late early monday tuesday wednesday thursday friday saturday sunday january february march april
+  may june july august september october november december week month year minute hour day days time times something someone anything everything nothing people thing things stuff way
+  really literally actually probably maybe basically honestly totally pretty super nice good great bad fine right sure
+  want need know think say tell ask see look watch go going come coming make take get give find put leave start finish sleep wake call hear listen remember forget
+  understand talk feel wait send write read try help let keep home place`;

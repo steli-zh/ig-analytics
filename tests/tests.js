@@ -10,6 +10,7 @@ import { checkFriction } from './friction-tests.js';
 import { checkLanguage, checkTrends } from './language-tests.js';
 import { checkStyle } from './style-tests.js';
 import { checkTiming } from './timing-tests.js';
+import { checkTopics } from './topic-tests.js';
 import { checkWarmth } from './warmth-tests.js';
 
 let passed = 0, failed = 0;
@@ -102,6 +103,7 @@ async function run() {
   await checkStyle(same);
   await checkWarmth(same);
   await checkFriction(same);
+  await checkTopics(same);
 }
 
 /* ---------- game ---------- */

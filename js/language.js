@@ -19,8 +19,8 @@ export const clauses = text => cleaned(text).split(/[.,!?;:…()\n"„“”]|\s
 /* ---------- word lists ---------- */
 export const SUPPORTED = ['Bulgarian', 'English'];
 const NEUTRAL = new Set(split(neutral));
-const ENGLISH = new Set([...split(english.common), ...split(english.everyday)]);
-const BULGARIAN = [...new Set([...split(bulgarian.common), ...split(bulgarian.everyday)])].filter(w => !w.includes('-'));
+const ENGLISH = new Set([...split(english.common), ...split(english.everyday), ...Object.values(english.topics).flatMap(split)]);
+const BULGARIAN = [...new Set([...split(bulgarian.common), ...split(bulgarian.everyday), ...Object.values(bulgarian.topics).flatMap(split), ...split(bulgarian.notTopics)])].filter(w => !w.includes('-'));
 const OTHERS = new Map(); // word -> languages
 for (const [name, { words }] of Object.entries(others))
   for (const word of split(words)) OTHERS.set(word, [...(OTHERS.get(word) || []), name]);
@@ -32,6 +32,7 @@ const LETTERS = Object.entries(others).filter(([, o]) => o.letters).map(([name, 
 const ENDINGS = split(`аме ате ихме ихте иха ахме ахте аха яхме яхте яха еше аше яше ала ало али ила ило или яла яло яли
   овете ове ата ята ото ето ите ията иите ият ия ам ям аш яш им иш еш ем ех ах ях ат ят ът ал ел ил ен на но ни
   а я о е и у`).sort((a, b) => b.length - a.length);
+const APART = new Set(split(bulgarian.apart));
 const VERB_ENDING = /^(?:[ая]|[аяие][мш]|[ая]т|[аяие]ме|[аяие]те)$/;
 const stemOf = word => {
   const ending = ENDINGS.find(e => word.endsWith(e) && word.length - e.length >= 3);
@@ -103,6 +104,7 @@ export function wordReader(extra = []) {
   const tree = new Tree(), stemTree = new Tree(), endTree = new Tree();
   for (const word of [...BULGARIAN, ...extra]) {
     if (known.has(word)) continue;
+    if (APART.has(word)) { known.set(word, word); continue; }
     // "работя" and "работиш" share an entry. Short stems only for verbs: "вино" and "вина" are different words.
     const stem = stemOf(word), verb = VERB_ENDING.test(word.slice(stem.length));
     const same = stem.length >= 4 ? stems : verb ? verbs : null;
@@ -116,7 +118,8 @@ export function wordReader(extra = []) {
   for (const ending of ENDINGS) endTree.add(ending, ending);
   const typos = typoIndex(known.keys());
 
-  const readCyrillic = word => known.get(word) || (word.length >= 4 && stems.get(stemOf(word))) || known.get(typos && closest(typos, word));
+  const readCyrillic = word => known.get(word) || (word.length >= 4 && stems.get(stemOf(word)));
+  const readTypo = word => known.get(typos && closest(typos, word));
   function readLatin(word) {
     const whole = tree.read(word).find(f => !f.rest);
     if (whole) return { entry: whole.entry, strength: word.length <= 3 && !/\d/.test(word) ? WEAK : STRONG };
@@ -129,7 +132,7 @@ export function wordReader(extra = []) {
     if (NUMBER.test(word) || AMOUNT.test(word)) return { kind: 'number', langs: {} };
     if (NEUTRAL.has(word) || LAUGHTER.test(word)) return { kind: 'neutral', langs: {} };
     const langs = {};
-    let entry = null, alphabet = null;
+    let entry = null, alphabet = null, typo = false;
     for (const name of OTHERS.get(word) || []) langs[name] = STRONG;
     for (const [name, letters] of LETTERS) if (letters.test(word)) langs[name] = Math.max(langs[name] || 0, STRONG);
 
@@ -137,6 +140,7 @@ export function wordReader(extra = []) {
       alphabet = 'cyrillic';
       if (BULGARIAN_LETTERS.test(word)) {
         entry = readCyrillic(word) || null;
+        if (!entry) { entry = readTypo(word) || null; typo = !!entry; } // only a guess
         // An unknown word in Bulgarian letters is probably Bulgarian. "ь" is only written before "о".
         if (entry) langs.Bulgarian = STRONG;
         else if (!Object.keys(langs).length && !/ь(?!о)/.test(word)) langs.Bulgarian = WEAK;
@@ -153,7 +157,7 @@ export function wordReader(extra = []) {
       const script = Object.keys(scripts).find(name => scripts[name].test(word));
       if (script) langs[script] = STRONG;
     }
-    return { kind: 'word', langs, entry, alphabet };
+    return { kind: 'word', langs, entry, alphabet, typo };
   }
 
   const memory = new Map();
