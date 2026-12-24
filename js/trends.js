@@ -1,6 +1,7 @@
 // The deeper trends. Nothing here touches the page: it runs in a Web Worker, and tests can call it directly.
 // Messages come in as [{ ms, who, type, text }], oldest first, where who is "me" or "them".
 import { balanceTrends } from './balance.js';
+import { changeTrends } from './changes.js';
 import { confidence, spread } from './evidence.js';
 import { styleTrends, styleWords } from './style.js';
 import { clearLanguage, switchingTrends } from './switching.js';
@@ -8,7 +9,7 @@ import { themeReader, topicTrends } from './topics.js';
 import { warmthReader, warmthTrends } from './warmth.js';
 import { emojiIn } from './text.js';
 import { timingTrends } from './timing.js';
-import { frictionReader, frictionTrends } from './friction.js';
+import { TENSE, frictionReader, frictionTrends } from './friction.js';
 import { SUPPORTED, chatWords, readMessage, wordReader } from './language.js';
 import { questionReader } from './questions.js';
 
@@ -42,6 +43,7 @@ export async function findTrends(messages, onProgress = () => {}) {
   const friction = frictionTrends(messages, hard, warm, questions);
   const isHard = new Set(Object.values(friction.kinds).flatMap(flags => flags.map(f => f.i)));
   return {
+    changes: changeTrends(messages, warm, TENSE.flatMap(k => friction.kinds[k].map(f => f.i)), themes),
     language: language.result(),
     balance: balanceTrends(messages, questions),
     timing: timingTrends(messages),

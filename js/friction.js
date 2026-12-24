@@ -76,7 +76,7 @@ export function frictionTrends(messages, found, warm, questions) {
 }
 
 /* ---------- tense moments ---------- */
-const TENSE = ['insults', 'blame', 'absolutes', 'pressure', 'guilt'];
+export const TENSE = ['insults', 'blame', 'absolutes', 'pressure', 'guilt'];
 const TOGETHER = 2 * HOUR; // hard messages closer than this belong to one moment
 const MIN_HARD = 3;
 const CALM = 10; // messages in a row, from both people, without a hard one
