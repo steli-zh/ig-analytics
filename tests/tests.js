@@ -1,8 +1,9 @@
 // Checks the reading and stats code against the known answers. See README.md for how to run it.
 import { ZipWriter, BlobWriter, BlobReader, TextReader } from '../vendor/zip.js/zip.min.js';
+import { hourLabel, makeQuestions, points } from '../js/game.js';
 import { ExportError, messageType, readExport } from '../js/read-export.js';
 import { chatStats, followStats, guessMe, playableChats, possibleMe } from '../js/stats.js';
-import { emojiIn, fixText, isCommonWord, wordsIn } from '../js/text.js';
+import { emojiIn, fixText, isCommonWord, showEmoji, wordsIn } from '../js/text.js';
 
 let passed = 0, failed = 0;
 
@@ -77,9 +78,68 @@ async function run() {
   checkMainChat('Single chat', chatStats(one.chats[0], expected.me), expected.main_chat);
   same('Same zip twice: nothing counted twice', (await readExport([single, single])).chats[0].messages.length, one.chats[0].messages.length);
 
+  checkGame(expected, chatStats(mainChat, expected.me), chatStats(tieChat, expected.me), follow);
   await checkUpload(expected, data);
   await checkBigZip();
   checkSmallThings();
+}
+
+/* ---------- game ---------- */
+function checkGame(expected, stats, tieStats, follow) {
+  const want = expected.main_chat, them = want.title;
+  const isWord = q => q.text.includes(' say "');
+  const wordOf = q => q.text.match(/"(.+)"/)[1];
+  const start = q => q.text.split(/["@]/)[0].trim();
+
+  const game = makeQuestions({ stats, follow, them });
+  same('Game: the 10 questions, in order', game.map(start), [
+    'Who sends more messages?', 'How many messages did you send?', `How many messages did ${them} send?`,
+    'How many times did you say', 'How many times did you say', 'What is your busiest texting hour?',
+    'Which emoji do you two use most?', 'Who replies faster?', 'Who starts more conversations?', 'Does']);
+  same('Game: answers match the known answers', [0, 1, 2, 5, 6, 7, 8].map(i => game[i].answer),
+    ['them', want.messages.me, want.messages.them, want.busiest_hour.hour, want.top_emoji[0][0], 'me', 'me']);
+
+  // Questions are random, so check many games.
+  const problems = new Set();
+  const followAnswers = new Set();
+  for (let i = 0; i < 300; i++) {
+    const g = makeQuestions({ stats, follow, them });
+    if (g.length !== 10) problems.add(`${g.length} questions`);
+    if (new Set(g.map(q => q.text)).size !== g.length) problems.add('the same question twice');
+    if (g.reduce((sum, q) => sum + points(q, q.answer), 0) !== 1000) problems.add('perfect game is not 1000 points');
+    for (const q of g) {
+      if (q.type === 'number' && !(q.answer >= q.min && q.answer <= q.max)) problems.add(`answer not on the slider: ${q.text}`);
+      if (q.type === 'choice' && q.options.filter(o => o.value === q.answer).length !== 1) problems.add(`answer not in the options: ${q.text}`);
+      if (isWord(q) && want.words.me[wordOf(q)] !== undefined && want.words.me[wordOf(q)] !== q.answer) problems.add(`wrong word count: ${q.text}`);
+      if (q.text.startsWith('Does @')) {
+        const list = q.answer === 'yes' ? expected.follow_back : expected.not_following_back;
+        if (!list.includes(q.text.match(/@(\S+)/)[1])) problems.add(`wrong follow answer: ${q.text}`);
+        followAnswers.add(q.answer);
+      }
+    }
+  }
+  same('Game: 300 random games are fair', [...problems], []);
+  same('Game: follow answer is sometimes yes, sometimes no', [...followAnswers].sort(), ['no', 'yes']);
+
+  const noFollow = makeQuestions({ stats, follow: null, them });
+  same('Skipping: no follower data gives a third word question', [noFollow.length, noFollow.filter(isWord).length], [10, 3]);
+
+  const small = makeQuestions({ stats: tieStats, follow, them: 'Ivan' }).map(start);
+  same('Skipping: ties and missing data are not asked', small.filter(t => /more messages|emoji|faster/.test(t)), []);
+  same('Skipping: a very small chat gives a shorter game', small.length, 8);
+
+  const tiedEmoji = makeQuestions({ stats: { ...stats, topEmoji: [['❤', 5], ['😂', 5]] }, follow, them });
+  same('Skipping: a tie for top emoji is not asked', [tiedEmoji.length, tiedEmoji.some(q => /emoji/.test(q.text))], [10, false]);
+
+  const n = { type: 'number', answer: 100, step: 1 };
+  same('Points: closer guesses get more', [100, 90, 110, 50, 0, 200, 900].map(g => points(n, g)), [100, 90, 90, 50, 0, 0, 0]);
+  same('Points: closest slider step counts as exact', points({ type: 'number', answer: 1234, step: 10 }, 1230), 100);
+  const h = { type: 'number', hour: true, answers: [23] };
+  same('Points: hours go around midnight', [23, 0, 22, 1, 12].map(g => points(h, g)), [100, 75, 75, 50, 0]);
+  same('Points: any of the tied busiest hours is right', points({ ...h, answers: [9, 21] }, 21), 100);
+  same('Points: choices give 100 or 0', ['me', 'them'].map(g => points({ type: 'choice', answer: 'me' }, g)), [100, 0]);
+  same('Hour label at midnight', hourLabel(23), '23:00–0:00');
+  same('Emoji are shown in colour', [showEmoji('❤'), showEmoji('😂')], ['❤\uFE0F', '😂']);
 }
 
 async function checkUpload(expected, data) {

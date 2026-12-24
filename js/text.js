@@ -83,3 +83,9 @@ const EMOJI_RX = new RegExp(`\\p{RI}\\p{RI}|[0-9#*]\\uFE0F?\\u20E3|${PICTURE}(?:
 export function emojiIn(text) {
   return (text.match(EMOJI_RX) || []).map(e => e.replace(/[\uFE0E\uFE0F]/g, ''));
 }
+
+// Put the invisible character back for showing, or some phones draw ❤ as a small black heart.
+export function showEmoji(emoji) {
+  if (/^\p{Extended_Pictographic}$/u.test(emoji) && !/\p{Emoji_Presentation}/u.test(emoji)) return `${emoji}\uFE0F`;
+  return emoji.replace('\u20E3', '\uFE0F\u20E3');
+}
