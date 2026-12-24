@@ -1,4 +1,5 @@
 // Draws the full chat stats, shown under the score.
+import { el, tile } from './dom.js';
 import { duration, hourLabel } from './game.js';
 import { showEmoji } from './text.js';
 
@@ -7,14 +8,6 @@ const messages = n => `${number(n)} ${n === 1 ? 'message' : 'messages'}`;
 const date = iso => new Date(`${iso}T00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-// Make a page element. Text is always added as text, never as HTML: names and words come from the chat.
-function el(tag, className, ...children) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  node.append(...children);
-  return node;
-}
 
 export function drawStats(box, stats, them) {
   const total = stats.messages.me + stats.messages.them;
@@ -35,8 +28,6 @@ export function drawStats(box, stats, them) {
     ...topWords(stats, them),
   );
 }
-
-const tile = (label, value, extra = '') => el('div', 'tile', el('span', '', label), el('b', '', value), el('span', '', extra));
 
 /* ---------- you and them ---------- */
 function compare({ messages: sent, wordTotal, emojiTotal, conversationStarts, medianReplySeconds, types }, them) {

@@ -6,6 +6,8 @@ Writes to fake-data/:
   fake-export-full.zip         4 chats + followers + profile + some fake media
   fake-export-single-chat.zip  1 chat, no follower data, no profile
   fake-export-html.zip         wrong format, the website must explain what to do
+  fake-export-followers.zip    only followers and following, no chats
+  fake-export-followers-html.zip  the same in the wrong format
   fake-export-part-1.zip       the full export split in two, to upload together
   fake-export-part-2.zip
   expected.json                the right answers, used later by the tests
@@ -59,11 +61,30 @@ EXPECTED = {
     "tie_chat": {"title": IVAN, "messages": {"me": 6, "them": 6}},
     "one_to_one_chats": 3,
     "group_chats": 1,
-    "following": 12,
-    "followers": 9,
-    "follow_back": ["maria.testova", "ivan_testov", "fake.friend1", "fake.friend2",
-                    "fake.friend3", "fake.friend4", "fake.friend5"],
-    "not_following_back": ["fake.brand", "fake.singer", "fake.cafe", "fake.museum", "fake.runner"],
+    # Follow date in each list: see FOLLOWING and FOLLOWERS below. None: date unknown.
+    "follow": {
+        "followers": 9,
+        "following": 12,
+        "dont_follow_me": [["fake.brand", "2022-11-11"], ["fake.cafe", "2024-09-09"], ["fake.museum", "2023-02-02"],
+                           ["fake.runner", None], ["fake.singer", "2025-07-07"]],
+        "i_dont_follow": [["fake.fan1", "2025-08-01"], ["fake.fan2", None]],
+        "mutual": [["fake.friend1", "2024-02-01"], ["fake.friend2", "2025-06-20"], ["fake.friend3", "2025-01-05"],
+                   ["fake.friend4", "2025-03-04"], ["fake.friend5", None], ["ivan_testov", "2024-01-20"],
+                   ["maria.testova", "2023-05-01"]],
+    },
+}
+
+# When I followed them, and when they followed me. None: the export has no date.
+FOLLOWING = {
+    "maria.testova": "2023-05-01", "ivan_testov": "2024-01-15", "fake.friend1": "2024-02-01",
+    "fake.friend2": "2024-06-20", "fake.friend3": "2025-01-05", "fake.friend4": "2025-03-03", "fake.friend5": None,
+    "fake.brand": "2022-11-11", "fake.singer": "2025-07-07", "fake.cafe": "2024-09-09",
+    "fake.museum": "2023-02-02", "fake.runner": None,
+}
+FOLLOWERS = {
+    "maria.testova": "2023-04-20", "ivan_testov": "2024-01-20", "fake.friend1": "2024-02-01",
+    "fake.friend2": "2025-06-20", "fake.friend3": "2024-12-31", "fake.friend4": "2025-03-04",
+    "fake.friend5": "2025-05-05", "fake.fan1": "2025-08-01", "fake.fan2": None,
 }
 
 
@@ -177,11 +198,10 @@ def write_zip(name, chats, extra_json=None, media=0):
     return path
 
 
-def write_html_zip():
+def write_html_zip(name, inner_path):
     """What you get when you choose HTML instead of JSON."""
-    with zipfile.ZipFile(OUT / "fake-export-html.zip", "w") as z:
-        z.writestr(zipfile.ZipInfo("your_instagram_activity/messages/inbox/mariyatestova_1000000001/message_1.html",
-                                   (2026, 2, 16, 12, 0, 0)), "<html><body>fake chat</body></html>")
+    with zipfile.ZipFile(OUT / name, "w") as z:
+        z.writestr(zipfile.ZipInfo(inner_path, (2026, 2, 16, 12, 0, 0)), "<html><body>fake</body></html>")
 
 
 def split_zip(path):
@@ -194,33 +214,62 @@ def split_zip(path):
 
 
 def follow_files():
-    stamp = 1760000000
     url = "https://www.instagram.com/"
-    following = EXPECTED["follow_back"] + EXPECTED["not_following_back"]
-    followers = EXPECTED["follow_back"] + ["fake.fan1", "fake.fan2"]
     base = "connections/followers_and_following/"
+
+    def noon(date):
+        return int(datetime.fromisoformat(date + "T12:00+00:00").timestamp()) if date else 0
+
     return {
         base + "following.json": {"relationships_following": [
-            {"title": u, "string_list_data": [{"href": url + "_u/" + u, "timestamp": stamp}]} for u in following]},
+            {"title": u, "string_list_data": [{"href": url + "_u/" + u, "timestamp": noon(d)}]}
+            for u, d in FOLLOWING.items()]},
         base + "followers_1.json": [
             {"title": "", "media_list_data": [],
-             "string_list_data": [{"href": url + u, "value": u, "timestamp": stamp}]} for u in followers],
+             "string_list_data": [{"href": url + u, "value": u, "timestamp": noon(d)}]}
+            for u, d in FOLLOWERS.items()],
     }
+
+
+def check_follow(path):
+    """Read the follower files from the finished zip and compare them again."""
+    dates = {}
+    with zipfile.ZipFile(path) as z:
+        for p in z.namelist():
+            if "followers_and_following" not in p:
+                continue
+            data = json.loads(z.read(p))
+            rows = data if isinstance(data, list) else data["relationships_following"]
+            dates[p.rsplit("/", 1)[1]] = {
+                r["title"] or r["string_list_data"][0]["value"]: r["string_list_data"][0]["timestamp"] for r in rows}
+    i_follow, follow_me = dates["following.json"], dates["followers_1.json"]
+
+    def rows(names, stamp):
+        return [[n, datetime.fromtimestamp(stamp(n), timezone.utc).date().isoformat() if stamp(n) else None]
+                for n in sorted(names)]
+
+    found = {
+        "followers": len(follow_me),
+        "following": len(i_follow),
+        "dont_follow_me": rows(i_follow.keys() - follow_me.keys(), i_follow.get),
+        "i_dont_follow": rows(follow_me.keys() - i_follow.keys(), follow_me.get),
+        "mutual": rows(i_follow.keys() & follow_me.keys(),
+                       lambda n: max(i_follow[n], follow_me[n]) if i_follow[n] and follow_me[n] else None),
+    }
+    problems = [f"{k}: expected {v}, found {found[k]}" for k, v in EXPECTED["follow"].items() if found[k] != v]
+    if problems:
+        sys.exit(f"{path.name}: follower lists do NOT match:\n  " + "\n  ".join(problems))
+    print(f"OK  {path.name}: follower lists")
 
 
 def check(path):
     """Read the finished zip and count again, without using the plan above."""
     msgs = []
-    names = {}
     fix = lambda s: s.encode("latin-1").decode("utf-8")
     with zipfile.ZipFile(path) as z:
         for p in z.namelist():
             if "/inbox/mariya" in p:
                 msgs += json.loads(z.read(p))["messages"]
-            if "followers_and_following" in p:
-                data = json.loads(z.read(p))
-                rows = data if isinstance(data, list) else data["relationships_following"]
-                names[p.rsplit("/", 1)[1]] = {r["title"] or r["string_list_data"][0]["value"] for r in rows}
     msgs.sort(key=lambda m: m["timestamp_ms"])
 
     count, starts, hours, emoji = Counter(), Counter(), Counter(), Counter()
@@ -284,12 +333,6 @@ def check(path):
         "longest_streak_days": longest,
     }
     problems = [f"{k}: expected {want[k]}, found {found[k]}" for k in want if found[k] != want[k]]
-    if names:
-        following, followers = names["following.json"], names["followers_1.json"]
-        if (len(following), len(followers)) != (EXPECTED["following"], EXPECTED["followers"]) \
-                or following & followers != set(EXPECTED["follow_back"]) \
-                or following - followers != set(EXPECTED["not_following_back"]):
-            problems.append("follower lists do not match")
     if problems:
         sys.exit(f"{path.name} does NOT match the expected answers:\n  " + "\n  ".join(problems))
     print(f"OK  {path.name}  ({path.stat().st_size // 1024} KB)")
@@ -310,11 +353,15 @@ def main():
 
     full = write_zip("fake-export-full.zip", chats, {**follow_files(), **profile}, media=5)
     single = write_zip("fake-export-single-chat.zip", [maria])
+    followers = write_zip("fake-export-followers.zip", [], follow_files())
     check(full)
     check(single)
-    write_html_zip()
+    check_follow(full)
+    check_follow(followers)
+    write_html_zip("fake-export-html.zip", "your_instagram_activity/messages/inbox/mariyatestova_1000000001/message_1.html")
+    write_html_zip("fake-export-followers-html.zip", "connections/followers_and_following/followers_1.html")
     split_zip(full)
-    print("OK  fake-export-html.zip, fake-export-part-1.zip, fake-export-part-2.zip")
+    print("OK  fake-export-html.zip, fake-export-followers-html.zip, fake-export-part-1.zip, fake-export-part-2.zip")
     (OUT / "expected.json").write_text(
         json.dumps(EXPECTED, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     print("OK  expected.json")

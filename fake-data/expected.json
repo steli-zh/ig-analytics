@@ -107,22 +107,70 @@
   },
   "one_to_one_chats": 3,
   "group_chats": 1,
-  "following": 12,
-  "followers": 9,
-  "follow_back": [
-    "maria.testova",
-    "ivan_testov",
-    "fake.friend1",
-    "fake.friend2",
-    "fake.friend3",
-    "fake.friend4",
-    "fake.friend5"
-  ],
-  "not_following_back": [
-    "fake.brand",
-    "fake.singer",
-    "fake.cafe",
-    "fake.museum",
-    "fake.runner"
-  ]
+  "follow": {
+    "followers": 9,
+    "following": 12,
+    "dont_follow_me": [
+      [
+        "fake.brand",
+        "2022-11-11"
+      ],
+      [
+        "fake.cafe",
+        "2024-09-09"
+      ],
+      [
+        "fake.museum",
+        "2023-02-02"
+      ],
+      [
+        "fake.runner",
+        null
+      ],
+      [
+        "fake.singer",
+        "2025-07-07"
+      ]
+    ],
+    "i_dont_follow": [
+      [
+        "fake.fan1",
+        "2025-08-01"
+      ],
+      [
+        "fake.fan2",
+        null
+      ]
+    ],
+    "mutual": [
+      [
+        "fake.friend1",
+        "2024-02-01"
+      ],
+      [
+        "fake.friend2",
+        "2025-06-20"
+      ],
+      [
+        "fake.friend3",
+        "2025-01-05"
+      ],
+      [
+        "fake.friend4",
+        "2025-03-04"
+      ],
+      [
+        "fake.friend5",
+        null
+      ],
+      [
+        "ivan_testov",
+        "2024-01-20"
+      ],
+      [
+        "maria.testova",
+        "2023-05-01"
+      ]
+    ]
+  }
 }

@@ -19,13 +19,16 @@ export class ExportError extends Error {}
 /**
  * Read one or more export zips. onProgress gets a number from 0 to 1.
  * Returns { chats, followers, following, profile, unreadable }, or throws an ExportError.
+ * followers and following are Maps: username -> follow date in ms, or null when unknown.
+ * An export with only chats, or only followers, is fine.
  */
 export async function readExport(zipFiles, onProgress = () => {}) {
   const zips = [];
   try {
-    const { entries, htmlChats } = await findNeededFiles(zipFiles, zips);
+    const { entries, htmlFiles } = await findNeededFiles(zipFiles, zips);
     const data = await readFiles(entries, onProgress);
-    if (!data.chats.length) throw new ExportError(whyNoChats(htmlChats, data.unreadable));
+    if (!data.chats.length && !data.followers.size && !data.following.size)
+      throw new ExportError(whyNothingFound(htmlFiles, data.unreadable));
     return data;
   } finally {
     for (const zip of zips) await zip.close();
@@ -35,7 +38,7 @@ export async function readExport(zipFiles, onProgress = () => {}) {
 async function findNeededFiles(zipFiles, zips) {
   const entries = [];
   const seen = new Set();
-  let htmlChats = 0;
+  let htmlFiles = 0;
   for (const file of zipFiles) {
     if (!/\.zip$/i.test(file.name) && !/zip/i.test(file.type))
       throw new ExportError(`"${file.name}" is not a zip file. Choose the .zip you downloaded from Instagram.`);
@@ -48,24 +51,24 @@ async function findNeededFiles(zipFiles, zips) {
     }
     for (const entry of all) {
       const path = entry.filename;
-      if (/messages\/.*message_\d+\.html$/i.test(path)) htmlChats++;
+      if (/(messages\/.*message_\d+|\/followers(_\d+)?|\/following(_\d+)?)\.html$/i.test(path)) htmlFiles++;
       const id = `${path}|${entry.signature}`; // same path and checksum: same file uploaded twice
       if (entry.directory || !kindOf(path) || seen.has(id)) continue;
       seen.add(id);
       entries.push(entry);
     }
   }
-  return { entries, htmlChats };
+  return { entries, htmlFiles };
 }
 
-function whyNoChats(htmlChats, unreadable) {
-  if (htmlChats) return 'This export is in HTML format, but the game needs JSON. Ask Instagram for a new export and choose JSON as the format.';
-  if (unreadable.length) return 'The chats in this export are damaged. Download the export again and retry.';
-  return 'There are no chats in this export. If Instagram gave you several zips, choose all of them together. If not, ask for a new export that includes Messages.';
+function whyNothingFound(htmlFiles, unreadable) {
+  if (htmlFiles) return 'This export is in HTML format, but this website needs JSON. Ask Instagram for a new export and choose JSON as the format.';
+  if (unreadable.length) return 'The files in this export are damaged. Download the export again and retry.';
+  return 'There are no chats or followers in this export. If Instagram gave you several zips, choose all of them together. If not, ask for a new export that includes Messages, or Followers and following.';
 }
 
 async function readFiles(entries, onProgress) {
-  const data = { chats: [], followers: new Set(), following: new Set(), profile: {}, unreadable: [] };
+  const data = { chats: [], followers: new Map(), following: new Map(), profile: {}, unreadable: [] };
   const chats = new Map();
   for (const [i, entry] of entries.entries()) {
     const path = entry.filename;
@@ -74,7 +77,7 @@ async function readFiles(entries, onProgress) {
       const json = JSON.parse(await entry.getData(new TextWriter()));
       if (kind === 'messages') addMessages(chats, path, json);
       else if (kind === 'profile') data.profile = readProfile(json);
-      else for (const name of usernames(json)) data[kind].add(name);
+      else for (const { name, ms } of accounts(json)) data[kind].set(name, ms ?? data[kind].get(name) ?? null);
     } catch (error) {
       console.error(path, error);
       data.unreadable.push(path);
@@ -152,18 +155,21 @@ const firstList = json => (Array.isArray(json) ? json : Object.values(json || {}
 const nameFromLink = link => String(link || '').split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop();
 
 // Instagram has used several shapes: the name is in "title", in "value", or only in the link.
-function usernames(json) {
-  const names = [];
+function accounts(json) {
+  const list = [];
+  const add = (name, seconds) => {
+    if (name) list.push({ name: fixText(name).trim().toLowerCase(), ms: seconds ? seconds * 1000 : null });
+  };
   for (const item of firstList(json)) {
     if (Array.isArray(item?.string_list_data) && item.string_list_data.length) {
-      for (const s of item.string_list_data) names.push(item.title || s.value || nameFromLink(s.href));
+      for (const s of item.string_list_data) add(item.title || s.value || nameFromLink(s.href), s.timestamp);
     } else if (Array.isArray(item?.label_values)) {
       const byLabel = item.label_values.find(v => /^username$/i.test(v?.label || ''));
       const link = item.label_values.find(v => v?.href)?.href;
-      names.push(byLabel?.value || item.title || nameFromLink(link));
-    } else if (item?.title) names.push(item.title);
+      add(byLabel?.value || item.title || nameFromLink(link), item.timestamp);
+    } else add(item?.title, item?.timestamp);
   }
-  return names.filter(Boolean).map(n => fixText(n).trim().toLowerCase());
+  return list;
 }
 
 function readProfile(json) {

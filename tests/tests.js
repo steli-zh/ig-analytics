@@ -1,5 +1,6 @@
 // Checks the reading and stats code against the known answers. See README.md for how to run it.
 import { ZipWriter, BlobWriter, BlobReader, TextReader } from '../vendor/zip.js/zip.min.js';
+import { findPeople } from '../js/followers-page.js';
 import { hourLabel, makeQuestions, points } from '../js/game.js';
 import { ExportError, messageType, readExport } from '../js/read-export.js';
 import { chatStats, followStats, guessMe, playableChats, possibleMe } from '../js/stats.js';
@@ -71,10 +72,7 @@ async function run() {
   checkMainChat('Full export', chatStats(mainChat, expected.me), expected.main_chat);
   same('Tie chat: messages', chatStats(tieChat, expected.me).messages, expected.tie_chat.messages);
 
-  const follow = followStats(data);
-  same('Followers and following', [follow.followers, follow.following], [expected.followers, expected.following]);
-  same('Who follows back', follow.followBack.sort(), expected.follow_back.sort());
-  same('Who does not follow back', follow.notFollowingBack.sort(), expected.not_following_back.sort());
+  await checkFollowers(expected.follow, data);
 
   const top = chatStats(mainChat, expected.me).topWords;
   same('Top word is not a common word', top.me[0], ['кафе', 24]);
@@ -158,14 +156,48 @@ async function checkUpload(expected, data) {
   const whole = await parts[0].arrayBuffer();
   const errors = {
     'HTML format': [[await loadZip('fake-export-html.zip')], 'choose JSON'],
+    'followers in HTML format': [[await loadZip('fake-export-followers-html.zip')], 'choose JSON'],
     'not a zip': [[new File(['x'], 'photo.jpg')], 'not a zip file'],
     'unfinished download': [[new File([whole.slice(0, whole.byteLength / 2)], 'half.zip')], 'could not be opened'],
-    'zip without chats': [[await emptyZip()], 'no chats'],
+    'zip without chats or followers': [[await emptyZip()], 'no chats or followers'],
   };
   for (const [name, [files, words]] of Object.entries(errors)) {
     const message = await problem(files);
     same(`Clear error: ${name}`, message.includes(words) ? words : message, words);
   }
+}
+
+/* ---------- followers ---------- */
+async function checkFollowers(want, data) {
+  const day = ms => (ms ? new Date(ms).toISOString().slice(0, 10) : null);
+  const rows = people => findPeople(people, '', 'name').map(p => [p.name, day(p.ms)]);
+  const compare = (label, stats) => {
+    same(`${label}: totals`, [stats.followers, stats.following, stats.mutual.length], [want.followers, want.following, want.mutual.length]);
+    same(`${label}: don't follow me back`, rows(stats.dontFollowMe), want.dont_follow_me);
+    same(`${label}: I don't follow back`, rows(stats.iDontFollow), want.i_dont_follow);
+    same(`${label}: mutual`, rows(stats.mutual), want.mutual);
+  };
+  const stats = followStats(data);
+  compare('Followers in the full export', stats);
+
+  const only = await readExport([await loadZip('fake-export-followers.zip')]);
+  same('Followers-only export: works without chats', only.chats, []);
+  compare('Followers-only export', followStats(only));
+
+  const names = (search, sort) => findPeople(stats.dontFollowMe, search, sort).map(p => p.name.replace('fake.', ''));
+  same('Followers: sort by name', names('', 'name'), ['brand', 'cafe', 'museum', 'runner', 'singer']);
+  same('Followers: newest first, unknown dates last', names('', 'newest'), ['singer', 'cafe', 'museum', 'brand', 'runner']);
+  same('Followers: oldest first, unknown dates last', names('', 'oldest'), ['brand', 'museum', 'cafe', 'singer', 'runner']);
+  same('Followers: search ignores case, spaces and @', [names(' @FAKE.s', 'name'), names('nobody', 'name')], [['singer'], []]);
+
+  const zip = new ZipWriter(new BlobWriter());
+  await zip.add('connections/followers_and_following/followers_1.json', new TextReader(JSON.stringify([
+    { string_list_data: [{ href: 'https://www.instagram.com/only.link', timestamp: 1700000000 }] },
+    { timestamp: 1700000000, label_values: [{ label: 'Username', value: 'New.Shape' }] },
+  ])));
+  const half = await readExport([new File([await zip.close()], 'half.zip')]);
+  same('Followers: other known file shapes are read', [...half.followers], [['only.link', 1.7e12], ['new.shape', 1.7e12]]);
+  same('Followers: one list is not enough to compare', followStats(half), null);
 }
 
 async function emptyZip() {

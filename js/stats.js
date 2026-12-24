@@ -89,14 +89,21 @@ export function chatStats(chat, me, { gapHours = 6 } = {}) {
   };
 }
 
-/** Who follows you back. Returns null when either list is missing. */
+/**
+ * The three lists for the followers page. Each person is { name, ms }, where ms is the follow date.
+ * Returns null when either list is missing: with one list we cannot know who follows back.
+ */
 export function followStats({ followers, following }) {
   if (!followers.size || !following.size) return null;
+  const people = (list, keep, date) => [...list.keys()].filter(keep).map(name => ({ name, ms: date(name) }));
+  // Mutual starts when the second person follows. Unknown if either date is unknown.
+  const later = name => (followers.get(name) && following.get(name) ? Math.max(followers.get(name), following.get(name)) : null);
   return {
     followers: followers.size,
     following: following.size,
-    followBack: [...following].filter(name => followers.has(name)),
-    notFollowingBack: [...following].filter(name => !followers.has(name)),
+    dontFollowMe: people(following, name => !followers.has(name), name => following.get(name)),
+    iDontFollow: people(followers, name => !following.has(name), name => followers.get(name)),
+    mutual: people(following, name => followers.has(name), later),
   };
 }
 
