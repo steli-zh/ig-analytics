@@ -1,24 +1,20 @@
 /* The question screen. Idea: a chat. Answers are speech bubbles, and the real answer is "typing…" first. */
 
-body[data-screen="game"] { background: var(--bg); color: var(--ink); transition: background-color .35s; }
 [data-screen="game"] main { padding: 0; }
 
-/* One colour per question. --ink is for text and buttons, and is always easy to read on --bg. */
-body { --dark: #1b0b2e; --paper: #fff; --ink: var(--dark); }
-body[data-colour="0"] { --bg: #ff6b4a; }
-body[data-colour="1"] { --bg: #ffc928; }
-body[data-colour="2"] { --bg: #6a3df5; --ink: #fff; }
-body[data-colour="3"] { --bg: #2fd69a; }
-body[data-colour="4"] { --bg: #ff8ac6; }
-body[data-colour="5"] { --bg: #4cc3ff; }
+/* One colour per question. */
+[data-screen="game"][data-colour="0"] { --bg: #ff6b4a; }
+[data-screen="game"][data-colour="1"] { --bg: #ffc928; }
+[data-screen="game"][data-colour="2"] { --bg: #6a3df5; --ink: #fff; }
+[data-screen="game"][data-colour="3"] { --bg: #2fd69a; }
+[data-screen="game"][data-colour="4"] { --bg: #ff8ac6; }
+[data-screen="game"][data-colour="5"] { --bg: #4cc3ff; }
 
 #game {
   display: flex; flex-direction: column;
   min-height: 100vh; min-height: 100svh;
   padding: 16px 20px max(12px, env(safe-area-inset-bottom));
-  font-family: ui-rounded, system-ui, sans-serif;
 }
-#game :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 /* ---------- top: one bar per question, filled by its points ---------- */
 #steps { display: flex; gap: 4px; }
@@ -33,7 +29,6 @@ body[data-colour="5"] { --bg: #4cc3ff; }
   font-size: clamp(32px, 10vw, 56px); font-weight: 900; line-height: 1.02; letter-spacing: -.03em; text-wrap: balance;
 }
 #game #question.long { font-size: clamp(28px, 8vw, 46px); }
-#game #question:focus { outline: none; }
 
 /* ---------- choices: chat bubbles, or a grid of emoji ---------- */
 #game .list { gap: 14px; }
@@ -60,13 +55,14 @@ body[data-colour="5"] { --bg: #4cc3ff; }
 
 /* ---------- number guess: your bubble and a chunky slider ---------- */
 #game #value {
+  display: block;
   width: fit-content; margin: 0 0 20px auto; padding: 12px 26px 14px; border-radius: 30px 30px 6px 30px;
   background: var(--dark); color: var(--paper); font-size: 18px; font-weight: 700; text-align: right; line-height: 1.1;
 }
 #value b { display: block; font-size: clamp(48px, 16vw, 76px); font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 #value.hour b { font-size: clamp(30px, 10vw, 48px); padding: 8px 0; }
-#game .row { gap: 10px; margin-bottom: 36px; }
-#game .row button { border: 0; width: 48px; height: 48px; background: var(--ink); color: var(--bg); font-size: 28px; font-weight: 900; }
+#game .row { display: flex; align-items: center; gap: 10px; margin-bottom: 36px; }
+#game .row button { flex: none; padding: 0; border: 0; border-radius: 50%; line-height: 1; width: 48px; height: 48px; background: var(--ink); color: var(--bg); font-size: 28px; font-weight: 900; }
 .track { position: relative; flex: 1; min-width: 0; --thumb: 40px; }
 #game #range {
   display: block; width: 100%; height: 48px; margin: 0; appearance: none; background: none; cursor: pointer; touch-action: pan-y;
@@ -82,16 +78,15 @@ body[data-colour="5"] { --bg: #4cc3ff; }
 
 /* ---------- reveal ---------- */
 #answer { min-height: 116px; margin: 22px 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
-#answer .reply { max-width: 100%; margin: 0; padding: 14px 22px; border-radius: 26px 26px 26px 6px; background: var(--paper); color: var(--dark); font-size: 20px; font-weight: 700; line-height: 1.25; }
+#answer .reply { max-width: 100%; margin: 0; padding: 14px 22px; border-radius: 26px 26px 26px 6px; background: var(--paper); color: var(--dark); font-size: 20px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 #answer .points { margin: 0; padding: 8px 16px; border: 3px solid var(--ink); border-radius: 14px; font-size: 22px; font-weight: 900; line-height: 1.1; transform: rotate(-4deg); }
 #answer .points small { display: block; font-size: 15px; font-weight: 700; }
 .typing { display: flex; gap: 7px; }
 .typing i { width: 11px; height: 11px; border-radius: 50%; background: var(--dark); opacity: .35; }
 
 /* ---------- buttons ---------- */
-#game .main { padding: 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 20px; font-weight: 800; }
 #game #next { margin-top: auto; }
-#game .link { margin-top: 8px; color: var(--ink); font-size: 16px; }
+#game .link { margin-top: 8px; font-size: 16px; }
 #game #next[hidden] + #skip { margin-top: auto; }
 
 /* ---------- motion, off for people who asked their device for less ---------- */
@@ -109,9 +104,7 @@ body[data-colour="5"] { --bg: #4cc3ff; }
   .typing i:nth-child(3) { animation-delay: .3s; }
   #burst i { animation: fly .9s ease-out forwards; }
 }
-@media (prefers-reduced-motion: reduce) { body[data-screen="game"], #steps i::before { transition: none; } #burst { display: none; } }
-@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.96); } }
-@keyframes pop { from { opacity: 0; transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) { #steps i::before { transition: none; } #burst { display: none; } }
 @keyframes stamp { from { opacity: 0; transform: rotate(8deg) scale(2); } }
 @keyframes drop { from { opacity: 0; transform: translateY(30px); } }
 @keyframes dot { 30% { opacity: 1; transform: translateY(-5px); } 60% { opacity: .35; transform: none; } }

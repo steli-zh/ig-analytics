@@ -20,14 +20,15 @@ export function drawStats(box, stats, them) {
       tile('Messages per day you wrote', (total / stats.activeDays).toFixed(1)),
       tile('First message', date(stats.firstDay)),
       tile('Busiest day', date(stats.busiestDay.day), messages(stats.busiestDay.messages))),
-    ...compare(stats, them),
-    ...overTime(stats.months),
-    ...columns('Time of day', stats.hours.map((n, hour) => ({ name: hourLabel(hour), short: hour % 6 ? '' : `${hour}:00`, n }))),
-    ...columns('Day of the week', stats.weekdays.map((n, i) => ({ name: WEEKDAYS[i], short: WEEKDAYS[i].slice(0, 3), n }))),
-    ...topEmoji(stats),
-    ...topWords(stats, them),
+    card(compare(stats, them)),
+    card(overTime(stats.months)),
+    card(columns('Time of day', stats.hours.map((n, hour) => ({ name: hourLabel(hour), short: hour % 6 ? '' : `${hour}:00`, n })))),
+    card(columns('Day of the week', stats.weekdays.map((n, i) => ({ name: WEEKDAYS[i], short: WEEKDAYS[i].slice(0, 3), n })))),
+    card(topEmoji(stats)),
+    card(topWords(stats, them)),
   );
 }
+const card = parts => (parts.length ? el('div', 'card', ...parts) : '');
 
 /* ---------- you and them ---------- */
 function compare({ messages: sent, wordTotal, emojiTotal, conversationStarts, medianReplySeconds, types }, them) {

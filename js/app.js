@@ -22,8 +22,7 @@ function show(screen) {
 }
 // The phone's browser bar gets the same colour as the page.
 function matchBrowserColour() {
-  const style = getComputedStyle(document.body);
-  const colour = document.body.dataset.screen === 'game' ? style.getPropertyValue('--bg').trim() : '#fff8ec';
+  const colour = getComputedStyle(document.body).getPropertyValue('--bg').trim();
   document.querySelector('meta[name="theme-color"]').content = colour;
 }
 // Like show(), but the phone's Back button returns to the screen before it.
@@ -286,7 +285,9 @@ const total = () => game.results.reduce((sum, r) => sum + r.won, 0);
 
 function showScore() {
   const answered = game.results.length; // 0 when the player skipped everything
-  $('total').textContent = answered ? `You got ${total()} of ${answered * 100} points` : 'Here are your stats';
+  const big = document.createElement('b');
+  big.textContent = total();
+  $('total').replaceChildren(...(answered ? ['You got ', big, ` of ${answered * 100} points`] : ['Here are your stats']));
   $('answers').hidden = !answered;
   $('again').textContent = answered ? 'Play again' : 'Play the game';
   $('review').replaceChildren(...game.results.map(({ q, guess, won }) => {

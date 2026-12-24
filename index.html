@@ -10,19 +10,19 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/game.css">
-<meta name="theme-color" content="#fff8ec">
+<meta name="theme-color" content="#ff6b4a">
 </head>
 <body>
 <main>
   <section id="home">
     <h1>How well do you know your chats?</h1>
-    <p>Upload your Instagram export and guess your own chat stats. You can also see who follows you back.</p>
-    <p class="note">🔒 Your chats stay on this device. Nothing is uploaded to a server.</p>
+    <p class="bubble">Upload your Instagram export and guess your own chat stats. You can also see who follows you back.</p>
+    <p class="bubble mine">🔒 Your chats stay on this device. Nothing is uploaded to a server.</p>
 
     <input type="file" id="file" accept=".zip,application/zip,application/x-zip-compressed" multiple hidden>
+    <p id="error" class="error" role="alert" hidden></p>
     <button id="choose" class="main">Choose your zip</button>
     <p class="small">Got several zips from Instagram? Choose them all together.</p>
-    <p id="error" class="error" role="alert" hidden></p>
 
     <details>
       <summary>How do I get the zip?</summary>
@@ -37,6 +37,7 @@
 
   <section id="reading" hidden>
     <h1>Reading your chats…</h1>
+    <div class="bubble typing" aria-hidden="true"><i></i><i></i><i></i></div>
     <progress id="progress" max="1" value="0" aria-label="Reading progress"></progress>
     <p class="small">Photos and videos are skipped.</p>
   </section>
@@ -69,7 +70,7 @@
       <p id="people-empty" role="status"></p>
       <button id="people-more" class="plain">Show more</button>
     </div>
-    <div id="follow-help">
+    <div id="follow-help" class="card">
       <p id="follow-missing"></p>
       <p>To get it:</p>
       <ol>
