@@ -52,3 +52,12 @@ export const everyday = `
   yourself zero
   b4 gr8 l8r m8 2nite 4ever thx ty np nvm brb btw imo tbh ikr wtf smh gonna wanna gotta lemme dunno ain't y'all bro
   babe honey sweetheart darling selfie weekend online offline laptop`;
+
+// How a question can start when the "?" is left out. Phrases, separated by commas.
+export const questionStarts = `what's, whats, what is, what are, what do, what did, what does, what time, what about, what happened,
+  where's, wheres, where is, where are, where do, where did, where were, when's, when is, when are, when do, when did, when will,
+  why, how's, hows, how is, how are, how was, how do, how did, how much, how many, how about, how come, how long,
+  who's, who is, who are, who did, who was, do you, do u, did you, did u, are you, are u, are we, r u, were you, can you, can u, can i, can we,
+  could you, would you, will you, have you, should i, should we, shall we, is it, is he, is she, is there, wanna, wyd, hbu, wbu`;
+// Small words that can come before it: "so what do", "hey are you".
+export const beforeQuestion = 'so and but ok okay hey hi btw lol wait well then';
