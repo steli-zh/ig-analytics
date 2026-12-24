@@ -14,30 +14,37 @@ Real chats never go into Git. Keep real exports **outside this folder**.
 python tools/make_fake_export.py
 ```
 
-This creates two fake exports in `fake-data/`. They are not saved in Git, so run
+This creates five fake zips in `fake-data/`. They are not saved in Git, so run
 the command again whenever you need them. The right answers are in
 `fake-data/expected.json`, which is saved in Git.
 
-## Run the tests
+## Open the website on this computer
 
-1. Make the fake data (command above).
-2. Start a small local web server in this folder:
+1. Start a small local web server in this folder:
 
    ```
    python -m http.server 8000 --bind 127.0.0.1
    ```
 
-3. Open http://localhost:8000/tests/ in your browser. It should say that all
-   tests passed. Press Ctrl+C in the terminal to stop the server.
+2. Open http://localhost:8000/ in your browser. Opening `index.html` with a
+   double click does not work. Press Ctrl+C in the terminal to stop the server.
+
+## Run the tests
+
+1. Make the fake data (command above).
+2. Start the local web server (command above).
+3. Open http://localhost:8000/tests/. It should say that all tests passed.
 
 The computer must be set to the Sofia time zone.
 
 ## Files
 
+- `index.html`, `css/style.css`, `js/app.js`: the website
 - `js/read-export.js`: reads chats and followers from the zip
 - `js/text.js`: encoding fix, common words, emoji
 - `js/stats.js`: calculates the stats
-- `tests/`: the test page
+- `tests/`: the test page, and `check-notices.html`, which finds automatic
+  notices that are counted as normal texts by mistake
 - `vendor/zip.js/`: the zip library, stored here so nothing loads from other sites
 - `tools/make_fake_export.py`: makes the fake exports
 - `fake-data/expected.json`: the known answers for testing

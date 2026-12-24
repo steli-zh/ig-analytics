@@ -1,5 +1,27 @@
 # Changelog
 
+## Step 3: Upload and pick a chat
+
+**What changed**
+- The website now has a home page, upload, "Which one is you?" and "Pick a chat".
+- Clear messages for: HTML exports, files that are not zips, unfinished downloads,
+  and exports without chats.
+- Exports split into several zips can be chosen together.
+- A browser rule blocks the page from sending data anywhere.
+- A helper page, `tests/check-notices.html`, finds notices counted as texts by mistake.
+- 9 new checks and 3 new fake zips.
+
+**Why**
+- The chat list shows only rough sizes, such as "100+ messages", so it does not
+  give away answers in the game.
+- Groups and chats under 10 messages are not shown: the questions do not suit them.
+- The look is simple on purpose. The real design comes in step 5.
+
+**How to test**
+- Tests page: "All 53 tests passed".
+- Website: choose `fake-data/fake-export-full.zip`, then "Alex Demo". Two chats appear.
+- Then a real export, on a laptop and a phone.
+
 ## Step 2: Reading and stats
 
 **What changed**

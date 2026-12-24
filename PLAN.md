@@ -11,7 +11,7 @@ questions, and see correct stats.
 - [x] **2. Reading and stats.** Move over the old tool's logic with the fixes
   below. Test it on a simple page in the browser.
   *Check: the results match `fake-data/expected.json`.*
-- [ ] **3. Upload and pick a chat, put online early.** Clear errors for HTML
+- [x] **3. Upload and pick a chat, put online early.** Clear errors for HTML
   exports, and support for exports split into several zips.
   *Check: a real export opens on phone and laptop.*
 - [ ] **4. Game logic.** Choosing questions, scoring and skipping.
@@ -33,6 +33,7 @@ questions, and see correct stats.
 - Number guesses use a slider, with up to 100 points for closeness. Either/or
   questions give 100 or 0.
 - The code can be public. Real chats are never in it.
+- Chats need at least 10 messages, with both people writing, to be playable.
 
 ## The 10 questions
 
