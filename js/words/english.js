@@ -1,0 +1,54 @@
+// English words. Add or remove words freely: small letters, with spaces between them.
+
+// Too common to be interesting. Also hidden from "Favourite words" and the game.
+export const common = `
+  a about after again all already also always am an and any are aren't around as at away back be because been before
+  being but by can can't cause come could couldn't cuz did didn't do does doesn't doing don't done dont down even ever
+  every for from get gets getting go goes going gonna good got gotta had has have haven't having he he'd he'll he's
+  hello her here here's hers hey hi him his how how's i i'd i'll i'm i've idk if im in into is isn't it it'll it's its
+  just kinda know let let's like lol made make many maybe me mean mine more most much must my need never no nope not
+  nothing now of off oh ok okay omg on one only or other our out over own please pls quite really right said same say
+  see she she'd she'll she's should shouldn't since so some something still such sure take than thanks thank that
+  that's thats the their them then there there's these they they'll they're thing things think this those though too
+  tho to u until up ur us very wanna want was wasn't way we we'll we're we've well went were weren't what what's when
+  where where's which while who who's whole why will with won't would wouldn't ya yea yeah yep yes yet you you'd
+  you'll you're you've your yours`;
+
+// Everyday words, so a message can be recognised as English. Endings like -s, -ed and -ing are found by themselves.
+export const everyday = `
+  able actually ago ahead alone almost along although amazing angry another answer anyone anything anyway anywhere
+  apartment apologize appreciate area argue argument arrive ask asleep awake away awesome awful baby bad bag bath
+  beach beautiful bed beer believe best bet better big bill birthday bit black blame blue book bored boring boss both
+  bother box boy boyfriend bread break breakfast bring brother brown bus business busy buy cake call calm car card care
+  careful cat change chat cheap check chicken child children chocolate city class clean close clothes coffee cold
+  college color company complete computer congrats congratulations control cook cool cost country couple course crazy
+  cry cute dad damn dance dark date day dead deal dear decide definitely deserve die different difficult dinner dog
+  door dream dress drink drive drunk dude during early easy eat either else email end enjoy enough entire evening
+  event everyone everything everywhere exactly exam excited excuse expensive explain eye face fact fair fall family
+  far fast fault favorite favourite feel feeling few fight figure film final finally find fine finish fire first fish
+  flight flower follow food foot forget forgive forgot free fresh friday friend front fuck full fun funny future
+  game gave gift girl girlfriend glad god great green ground group grow guess guy hair half hand hang happen happy
+  hard hate head headache health hear heard heart heavy help high hilarious hold holiday home honest honestly hope
+  horrible hospital hot hotel hour house however hug huge hundred hungry hurry hurt husband ice idea ignore imagine
+  important insane inside instead interesting invite jealous job join joke july june keep kid kill kind kiss kitchen
+  knew laptop large last late later laugh lazy learn least leave left leg less letter lie life light line link listen
+  little live lonely long look lose lost loud love lovely low lucky lunch mad man march market married matter maybe
+  meal meet meeting mess message met midnight might milk mind minute miss mistake mom moment monday money month mood
+  morning mother mountain mouth move movie mum music must myself name near nervous new news next nice night nobody
+  normal nose note number office often old once open order outside paper parents park part party pass past pay people
+  perfect perhaps person phone photo pick picture pizza place plan plane play please plus point police poor post
+  prefer present pretty price private probably problem project promise proud pub pull push put question quick quiet
+  rain ran read ready real realize reason red relax remember reply rest restaurant ride ring road room run sad safe
+  sandwich saturday save saw scared school sea season second seem seen sell send sent series serious seriously shall
+  share shirt shit shoes shop short show shower shut sick side sign silly simple sing sister sit sleep sleepy slow
+  small smart smell smile snow song soon sorry sound speak special spend sport spring stay step stop store story
+  straight strange street stress strong stuck study stuff stupid sugar summer sun sunday super support supposed
+  sweet swim table talk tall taste tea teacher team tell terrible test text thinking thought thousand through
+  throw thursday ticket tight till time tired today together told tomorrow tonight took top totally touch town train
+  travel treat trip trouble true trust truth try tuesday turn twice type ugly under understand understood unless until
+  update use useful usual usually video visit voice wait wake walk wall warm wash waste watch water wear weather
+  wedding wednesday week weekend weird welcome wet white whatever wife win wind window wine winter wish without
+  woman women wonder wonderful word wore work world worry worse worst worth wow write wrong year yellow yesterday young
+  yourself zero
+  b4 gr8 l8r m8 2nite 4ever thx ty np nvm brb btw imo tbh ikr wtf smh gonna wanna gotta lemme dunno ain't y'all bro
+  babe honey sweetheart darling selfie weekend online offline laptop`;
