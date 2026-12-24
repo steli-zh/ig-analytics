@@ -26,7 +26,7 @@ questions, and see correct stats.
   *Check: one screen is approved before the rest is styled.*
 - [x] **8. Export guide.** Also covers a followers-only export.
   *Check: a friend can follow the guide without help.*
-- [ ] **9. Final test.** Compare the stats and follower lists with the old tool,
+- [x] **9. Final test.** Compare the stats and follower lists with the old tool,
   explain differences, and confirm that no data is sent out.
 
 ## Step 6 details: Followers page

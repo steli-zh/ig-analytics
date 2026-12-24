@@ -52,4 +52,6 @@ The computer must be set to the Sofia time zone.
 - `vendor/zip.js/`: the zip library, stored here so nothing loads from other sites
 - `tools/make_fake_export.py`: makes the fake exports
 - `fake-data/expected.json`: the known answers for testing
+- `tests/compare-old-tool.html`: runs an export through the old tool and the new
+  website, and lists differences
 - `IG Export Studio.html`: the earlier tool that this project reuses code from

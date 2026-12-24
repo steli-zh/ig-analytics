@@ -1,5 +1,41 @@
 # Changelog
 
+## Step 9: Final test
+
+**What changed**
+- New page `tests/compare-old-tool.html`. It runs the same export through the old
+  tool and the new website and compares 14 numbers for each chat, and the
+  follower lists. The website itself did not change.
+
+**Results with fake data**
+- The fake export, and a random one with 30 chats and 46,257 messages: every
+  number matches or is explained. Follower lists have the same people and dates.
+
+**Why the two tools differ**
+- The old tool counts calls, "Liked a message" notices, unsent and empty messages
+  as messages. The new website does not. This changes message counts, days, hours
+  and reply times. Without them, both tools give the same numbers.
+- The old tool rounds each reply to whole seconds, so its usual reply time can be
+  1 second off.
+- The old tool does not count flags as emoji, and treats a normal sentence with
+  "unsent a message" in it as an unsent message, so it counts fewer words.
+- The old tool removes English, Ukrainian and Russian common words. The new
+  website removes English and Bulgarian ones, so favourite words differ.
+- The old tool also shows groups and very short chats.
+
+**Privacy results**
+- A full run (upload, followers, game, stats) loaded only the website's own files.
+  Nothing from the export was in any request, and nothing was stored.
+- Ten ways to send data to another address were tried from the page. All ten were
+  blocked. The same ten worked from a page without the privacy rule.
+- The only way out is a click on a follower's name, which opens that profile on
+  Instagram. The privacy rule cannot block links, so this was checked in the code.
+
+**How to test**
+- Tests page: "All 93 tests passed".
+- Open `tests/compare-old-tool.html`, choose an export, and look for "Everything
+  matches or is explained".
+
 ## Step 8: Export guide
 
 **What changed**
