@@ -1,6 +1,7 @@
 // The "Deeper trends" screen.
 import { el } from './dom.js';
 import { duration } from './game.js';
+import { showEmoji } from './text.js';
 import { findTrends } from './trends.js';
 
 const $ = id => document.getElementById(id);
@@ -32,7 +33,8 @@ export async function showTrends(chat, me) {
   if (run !== showTrends.run) return;
   $('trends-progress').hidden = true;
   $('trends-status').textContent = trends ? '' : 'Something went wrong while reading this chat.';
-  if (trends) $('trends-results').append(languageCard(trends.language, chat.them), balanceCard(trends.balance, chat.them), timingCard(trends.timing, chat.them));
+  if (trends) $('trends-results').append(languageCard(trends.language, chat.them), balanceCard(trends.balance, chat.them), timingCard(trends.timing, chat.them),
+    switchingCard(trends.switching, chat.them), styleCard(trends.style, chat.them));
 }
 
 // The worker starts from code made by this page, not from a file. Only then does the page's privacy rule
@@ -177,6 +179,82 @@ function silenceParts({ n, of, sample, confidence, longest }, them) {
     const days = Math.floor(ms / (24 * 3600 * 1000));
     return quotes(`${number(days)} ${days === 1 ? 'day' : 'days'} from ${day(pair[0].ms)}. ${name(brokenBy, them)} wrote first.`, [pair], them);
   })];
+}
+
+/* ---------- language switching ---------- */
+const SWITCHING = {
+  switched: ['Switches language', 'A message in another language than their own message before it, in the same conversation. Messages with fewer than 2 clear words, or in mixed languages, are left out.', 'messages', 'Show switches'],
+  followed: ['Follows the other person', 'When both wrote before the switch: it was to the language the other person had just used.', 'switches', 'Show examples'],
+  funny: ['Switches with a laugh', 'The message with the new language also has laughter, like "haha" or 😂.', 'switches', 'Show examples'],
+};
+
+function switchingCard(switching, them) {
+  const card = el('div', 'card', el('h2', '', 'Language switching'));
+  if (switching.languages < 2) {
+    card.append(el('p', '', 'Only one clear language in this chat, so there is nothing to compare.'));
+    return card;
+  }
+  card.append(legend(them));
+  for (const [key, [title, meaning, unit, button]] of Object.entries(SWITCHING)) {
+    const { n, of, sample, confidence, examples, usual } = switching[key];
+    if (!confidence) {
+      card.append(el('div', 'language', el('h3', '', title), el('p', 'small', `Not enough data: needs 10 ${unit} from each person, you have ${number(of.me)} and ${them} has ${number(of.them)}.`)));
+      continue;
+    }
+    const percent = who => `${usual.of[who] ? Math.round((100 * usual.n[who]) / usual.of[who]) : 0}%`;
+    card.append(row(title, n, of, them, button, examples, { rate: true, notes: [meaning,
+      usual && `Laughter in messages without a switch: you ${percent('me')}, ${them} ${percent('them')}.`, `${number(sample)} ${unit} · ${confidence} confidence`] }));
+  }
+  return card;
+}
+
+/* ---------- style ---------- */
+function styleCard({ words, emoji, phrases, alike }, them) {
+  return el('div', 'card', el('h2', '', 'Style'),
+    ...signatureParts('Signature words', words, them, text => text),
+    ...signatureParts('Signature emoji', emoji, them, showEmoji),
+    ...phraseParts(phrases, them), ...alikeParts(alike));
+}
+
+function signatureParts(title, { sent, confidence, ...lists }, them, show) {
+  const parts = [el('h3', '', title)];
+  const what = title === 'Signature words' ? 'words' : 'emoji';
+  if (!confidence) return [...parts, el('p', 'small', `Not enough data: needs 30 messages with ${what} from each person, you have ${sent.me} and ${them} has ${sent.them}.`)];
+  parts.push(el('p', 'small', `Used at least 3 times more often by one person, on 3 or more days.${what === 'words' ? ' Other spellings and forms of a word count too.' : ''} ${number(sent.me + sent.them)} messages with ${what} · ${confidence} confidence`));
+  for (const who of ['me', 'them']) {
+    parts.push(el('p', 'who', el('i', who), name(who, them)));
+    if (!lists[who].length) parts.push(el('p', 'small', 'Nothing stands out.'));
+    for (const { text, n, examples } of lists[who])
+      parts.push(quotes(`${show(text)}: ${who === 'me' ? `you ${number(n.me)}, ${them} ${number(n.them)}` : `${them} ${number(n.them)}, you ${number(n.me)}`}`, examples, them));
+  }
+  return parts;
+}
+
+function phraseParts(phrases, them) {
+  const parts = [el('h3', '', 'Phrases you both use')];
+  if (!phrases.length) return [...parts, el('p', 'small', 'Not enough data: no typical phrase was used 3 times or more by both.')];
+  parts.push(el('p', 'small', 'Each of you used them at least 3 times. "First" means first in this export.'));
+  for (const { text, n, firstBy, from, to, confidence, examples } of phrases) {
+    const days = Math.floor((to - from) / (24 * 3600 * 1000));
+    parts.push(quotes(`${text}: you ${number(n.me)}, ${them} ${number(n.them)}`, examples, them),
+      el('p', 'small under', `First: ${name(firstBy, them)}, ${day(from)}. ${name(firstBy === 'me' ? 'them' : 'me', them)} ${days ? `${number(days)} ${days === 1 ? 'day' : 'days'} later` : 'less than a day later'}. ${confidence} confidence`));
+  }
+  return parts;
+}
+
+const ALIKE = {
+  more: 'Your styles grew more alike.', less: 'Your styles grew less alike.', same: 'No clear change in how alike your styles are.',
+};
+function alikeParts({ confidence, size, needed, trend, parts }) {
+  const title = el('h3', '', 'Do your styles grow alike?');
+  if (!confidence) return [title, el('p', 'small', `Not enough data: needs ${needed} typical words from each person in each of 8 parts of the chat. The smallest part has ${size}.`)];
+  return [title, el('p', '', ALIKE[trend]),
+    el('p', 'small', `The chat in 8 equal parts. The number shows how many of 100 typical words and emoji are the same for both of you, spelled the same way. ${number(size)} words from each person in each part · ${confidence} confidence`),
+    el('div', 'times', ...parts.map(({ share, from }) => {
+      const fill = el('i', 'both');
+      fill.style.width = `${100 * share}%`;
+      return el('div', 'time part', el('b', '', day(from)), el('div', 'share wait', el('div', 'rail', fill), el('span', '', `${Math.round(100 * share)}`)));
+    }))];
 }
 
 /* ---------- shared parts ---------- */
