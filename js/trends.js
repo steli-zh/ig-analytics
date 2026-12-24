@@ -4,6 +4,8 @@ import { balanceTrends } from './balance.js';
 import { confidence, spread } from './evidence.js';
 import { styleTrends, styleWords } from './style.js';
 import { clearLanguage, switchingTrends } from './switching.js';
+import { warmthReader, warmthTrends } from './warmth.js';
+import { emojiIn } from './text.js';
 import { timingTrends } from './timing.js';
 import { SUPPORTED, chatWords, readMessage, wordReader } from './language.js';
 import { questionReader } from './questions.js';
@@ -18,7 +20,8 @@ export async function findTrends(messages, onProgress = () => {}) {
   const readWord = wordReader(chatWords(messages.map(m => m.text)));
   const isQuestion = questionReader(readWord);
   const language = languageTrends();
-  const questions = [], languages = [], words = [];
+  const questions = [], languages = [], words = [], warm = [];
+  const readWarmth = warmthReader();
   // Finding languages is the slow part, so each message is read only once, for all sections.
   for (const [i, message] of messages.entries()) {
     if (i % CHUNK === 0) await pause((0.7 * i) / messages.length);
@@ -27,16 +30,22 @@ export async function findTrends(messages, onProgress = () => {}) {
     questions.push(isQuestion(message.text, reading));
     languages.push(clearLanguage(reading));
     words.push(styleWords(reading));
+    warm.push(hasWordLists(message.text, reading) ? readWarmth(message.text, reading) : null);
   }
   await pause(0.7); // the rest is one long step
   return {
     language: language.result(),
     balance: balanceTrends(messages, questions),
     timing: timingTrends(messages),
-    switching: switchingTrends(messages, languages),
+    switching: switchingTrends(messages, languages, warm.map(isAffectionate)),
     style: styleTrends(messages, words),
+    warmth: warmthTrends(messages, warm),
   };
 }
+
+// Messages with words or emoji, but not in a language that we only know by name.
+const hasWordLists = (text, { label, words }) => (words.length > 0 || emojiIn(text).length > 0) && ['none', 'unknown', 'mixed', ...SUPPORTED].includes(label);
+const isAffectionate = found => Boolean(found && !found.sarcastic && ['hearts', 'affection', 'nicknames'].some(k => found.kinds.has(k)));
 
 /* ---------- 1. language ---------- */
 function languageTrends() {

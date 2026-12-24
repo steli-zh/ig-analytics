@@ -61,3 +61,32 @@ export const questionStarts = `what's, whats, what is, what are, what do, what d
   could you, would you, will you, have you, should i, should we, shall we, is it, is he, is she, is there, wanna, wyd, hbu, wbu`;
 // Small words that can come before it: "so what do", "hey are you".
 export const beforeQuestion = 'so and but ok okay hey hi btw lol wait well then';
+
+/* ---------- phrases for the deeper trends, separated by commas ---------- */
+// Without apostrophes: "dont worry" also finds "don't worry".
+export const warmth = {
+  affection: `love you, love u, luv you, luv u, love ya, ily, ilysm, ilu, miss you, miss u, missed you, missed u, adore you, in love with you, hugs, hug you,
+    kisses, kiss you, xoxo, xx, thinking of you, thinking about you, cant wait to see you, cant wait to see u, happy with you, cant live without you, glad i have you`,
+  thanks: 'thank you, thank u, thanks, thankss, thanx, thanku, thx, thnx, tnx, tks, ty, tysm, appreciate it, appreciate you, appreciate that, so grateful',
+  praise: 'proud of you, proud of u, well done, good job, great job, nice work, great work, congrats, congratulations, bravo, good for you, love your, looking good',
+  apologies: 'sorry, soz, sry, srry, sowwy, i apologize, i apologise, my apologies, my bad, my fault, my mistake, forgive me',
+  support: `here for you, here for u, you got this, u got this, youve got this, will be ok, will be okay, will be fine, will be alright, itll be ok, itll be okay,
+    itll be fine, itll be alright, gonna be ok, gonna be okay, gonna be fine, dont worry, no worries, take care, good luck, fingers crossed, believe in you, stay strong,
+    hang in there, get well, feel better, feeling better, can i help, let me help, how are you feeling, you can do it, u can do it`,
+  plans: `lets go, lets meet, lets do, lets get, lets eat, lets watch, lets have, wanna go, wanna come, wanna meet, wanna hang, wanna watch, wanna grab, want to go, want to come,
+    want to meet, shall we, see you at, see you tomorrow, see you tonight, see you on, see u at, see u tomorrow, see u tonight, see u on, meet up, meet at, are you free,
+    r u free, u free, pick you up, pick u up, hang out, what time should, should we go, come over`,
+};
+// A compliment is one of these after "you are", "you're", "you look": "you are so sweet".
+export const praiseWords = `beautiful gorgeous pretty cute sweet amazing awesome smart clever funny hilarious kind adorable wonderful incredible brilliant talented
+  lovely hot handsome perfect great best stunning strong cool sweetest cutest smartest kindest nice`;
+export const praiseBetween = 'so very really such a an the absolutely too super always just seriously truly my';
+export const afterPraise = 'today tonight and in at with when as to friend person girl guy boy human woman man sister brother ever babe baby bro omg haha';
+export const nicknames = `babe baby bae honey hun sweetheart sweetie sweety darling dear love cutie beautiful gorgeous handsome sunshine angel princess prince queen king
+  bestie buddy bro sis dude mate boo bb`;
+export const nicknameBefore = `hi hey hello heyy morning night thanks thank you u yes no yeah ok okay sorry bye well what welcome afternoon evening`;
+export const nicknameAfter = 'how where when why what are do did can come wanna';
+export const nicknameMy = 'my dear';
+export const negators = `not no never without dont doesnt didnt isnt wasnt arent werent cant cannot couldnt wont wouldnt shouldnt aint hardly`;
+export const negationStops = 'how that but because just only';
+export const sarcasm = 'yeah right, as if, thanks for nothing, thanks a lot for nothing, sure jan, very funny, oh great, wow thanks';

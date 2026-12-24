@@ -9,6 +9,7 @@ import { checkBalance } from './balance-tests.js';
 import { checkLanguage, checkTrends } from './language-tests.js';
 import { checkStyle } from './style-tests.js';
 import { checkTiming } from './timing-tests.js';
+import { checkWarmth } from './warmth-tests.js';
 
 let passed = 0, failed = 0;
 
@@ -98,6 +99,7 @@ async function run() {
   await checkBalance(same);
   checkTiming(same);
   await checkStyle(same);
+  await checkWarmth(same);
 }
 
 /* ---------- game ---------- */

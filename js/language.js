@@ -10,10 +10,11 @@ import { others, scripts } from './words/others.js';
 const TOKEN_RX = /[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu;
 const MENTION_RX = /@[\p{L}\p{N}._]+/gu;
 
-export function tokens(text) {
-  const clean = text.normalize('NFC').replace(URL_RX, ' ').replace(MENTION_RX, ' ').toLowerCase().replaceAll('’', "'");
-  return clean.match(TOKEN_RX) || [];
-}
+const cleaned = text => text.normalize('NFC').replace(URL_RX, ' ').replace(MENTION_RX, ' ').toLowerCase().replaceAll('’', "'");
+export const tokens = text => cleaned(text).match(TOKEN_RX) || [];
+
+/** The same words as tokens(), in one list for each part between punctuation marks: "Не, обичам те" has two parts. */
+export const clauses = text => cleaned(text).split(/[.,!?;:…()\n"„“”]|\s[-–—]\s|\p{Extended_Pictographic}/u).map(part => part.match(TOKEN_RX) || []).filter(part => part.length);
 
 /* ---------- word lists ---------- */
 export const SUPPORTED = ['Bulgarian', 'English'];
@@ -47,7 +48,7 @@ function withArticle(word) {
 
 /* ---------- a tree of letters, to read Latin letters as Bulgarian ---------- */
 // Trying every spelling of every word would be millions of words. Walking a tree only follows spellings that fit.
-class Tree {
+export class Tree {
   root = { next: new Map() };
   add(word, entry) {
     let node = this.root;
