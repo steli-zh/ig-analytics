@@ -16,12 +16,42 @@ questions, and see correct stats.
   *Check: a real export opens on phone and laptop.*
 - [ ] **4. Game logic.** Choosing questions, scoring and skipping.
   *Check: a plain version plays all 10 questions.*
-- [ ] **5. Design.** Bold colours, one question per screen, animated reveals.
+- [ ] **5. Followers page.** Separate from the game. Details below.
+  *Check: totals and lists match the fake data, and a followers-only zip works.*
+- [ ] **6. Design.** Bold colours, one question per screen, animated reveals.
+  Includes the followers page.
   *Check: one screen is approved before the rest is styled.*
-- [ ] **6. Score, full stats and export guide.**
+- [ ] **7. Score, full stats and export guide.** The guide also covers a
+  followers-only export.
   *Check: a friend can follow the guide without help.*
-- [ ] **7. Final test.** Compare with the old tool, explain differences, and
-  confirm that no data is sent out.
+- [ ] **8. Final test.** Compare the stats and follower lists with the old tool,
+  explain differences, and confirm that no data is sent out.
+
+## Step 5 details: Followers page
+
+**On the page**
+- Totals: followers, following, mutual.
+- Three lists: don't follow me back, I don't follow back, mutual.
+- Search by username, sort by name or follow date, link to each profile.
+- Note: "Based on your export date. Choose All time, or some people may be missing."
+- Warning before opening: this page can spoil the follow question in the game.
+- No follower data, or only one of the two lists: explain how to export both.
+
+**Changes to existing code**
+- After upload, the player chooses: play the game or see followers. Followers
+  does not need "Which one is you?".
+- An export without chats is no longer an error if it has follower data. The game
+  is then not offered, with a short reason.
+- A followers-only export in HTML format gets the "choose JSON" message too.
+- `js/read-export.js` keeps the follow dates. Now it keeps only the names.
+- Profile links open in a new tab and do not tell Instagram which site they came from.
+
+**Tests with fake data**
+- A new followers-only zip, and different follow dates in the fake exports.
+- Totals, all three lists, search, both sort orders, and missing dates.
+- Followers-only JSON works, followers-only HTML is explained, and only one of
+  the two lists is handled.
+- The follow question and all earlier tests still pass.
 
 ## Decisions
 
@@ -34,6 +64,9 @@ questions, and see correct stats.
   questions give 100 or 0.
 - The code can be public. Real chats are never in it.
 - Chats need at least 10 messages, with both people writing, to be playable.
+- Follow date in each list (proposed): the date you followed them for "don't
+  follow me back", the date they followed you for "I don't follow back", and the
+  later of the two for mutual.
 
 ## The 10 questions
 
