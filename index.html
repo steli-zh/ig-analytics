@@ -23,16 +23,47 @@
     <p id="error" class="error" role="alert" hidden></p>
     <button id="choose" class="main">Choose your zip</button>
     <p class="small">Got several zips from Instagram? Choose them all together.</p>
+    <button id="to-guide" class="plain">How do I get the zip?</button>
+  </section>
 
+  <section id="guide" hidden>
+    <h1>Get your zip</h1>
+    <p class="bubble">What do you want to see?</p>
+    <div class="tabs two">
+      <button id="guide-chats" aria-pressed="true">Chats and followers</button>
+      <button id="guide-followers" aria-pressed="false">Only followers</button>
+    </div>
+    <ol class="guide">
+      <li><b>Open Instagram's settings</b>
+        <p>Phone: open your profile and tap ☰ at the top.<br>Laptop: click <b>More</b> at the bottom left, then <b>Settings</b>.</p></li>
+      <li><b>Find the export page</b>
+        <p>Open <b>Accounts Center</b> (some people see <b>Meta Account</b>), then <b>Your information and permissions</b>, then <b>Export your information</b>.</p></li>
+      <li><b>Start a new export</b>
+        <p>Choose <b>Create export</b>, your profile, <b>Next</b>, then <b>Export to device</b>.</p></li>
+      <li><b>Change these settings</b>
+        <dl>
+          <dt>Information</dt>
+          <dd class="for-chats">Only <b>Messages</b>, <b>Followers and following</b> and <b>Personal information</b></dd>
+          <dd class="for-followers" hidden>Only <b>Followers and following</b></dd>
+          <dt>Date range</dt><dd><b>All time</b></dd>
+          <dt>Format</dt><dd><b>JSON</b>, not HTML</dd>
+          <dt class="for-chats">Media quality</dt><dd class="for-chats">The lowest. Photos are not used, and the zip gets smaller.</dd>
+        </dl></li>
+      <li><b>Choose Start export</b>
+        <p>Then wait for Instagram's email. It often comes the same day, but Instagram says it can take up to 30 days.</p></li>
+      <li><b>Download the zip</b>
+        <p>You have <b>4 days</b>. It is on the same export page, under <b>Available downloads</b>. Do not unzip it.</p></li>
+    </ol>
+    <button id="guide-choose" class="main">I have my zip</button>
     <details>
-      <summary>How do I get the zip?</summary>
-      <ol>
-        <li>In Instagram, open Settings → Accounts Center → Your information and permissions → Export your information.</li>
-        <li>Create an export to your device. Include Messages, Followers and following, and Personal information.</li>
-        <li>Choose <b>JSON</b> as the format, and <b>All time</b> as the date range.</li>
-        <li>Wait for Instagram's email, then download the zip. Do not unzip it.</li>
-      </ol>
+      <summary>Something went wrong?</summary>
+      <p><b>No email?</b> Look under <b>Available downloads</b> on the export page.</p>
+      <p><b>"This website needs JSON"?</b> The format was HTML. Create a new export and choose JSON.</p>
+      <p><b>People or messages are missing?</b> Create a new export and choose All time.</p>
+      <p><b>You got a folder, not a zip?</b> Some computers unzip downloads by themselves. Download it again in another browser, such as Chrome.</p>
+      <p><b>You got several zips?</b> Choose them all together.</p>
     </details>
+    <button id="guide-back" class="link">Back</button>
   </section>
 
   <section id="reading" hidden>
@@ -72,13 +103,7 @@
     </div>
     <div id="follow-help" class="card">
       <p id="follow-missing"></p>
-      <p>To get it:</p>
-      <ol>
-        <li>In Instagram, open Settings → Accounts Center → Your information and permissions → Export your information.</li>
-        <li>Create an export to your device and include <b>Followers and following</b>.</li>
-        <li>Choose <b>JSON</b> as the format, and <b>All time</b> as the date range.</li>
-        <li>Download the zip and upload it here. If you get several zips, choose them all together.</li>
-      </ol>
+      <button id="follow-guide" class="main">Show me how to get it</button>
     </div>
     <button id="followers-back" class="link">Back</button>
   </section>

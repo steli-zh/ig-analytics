@@ -1,4 +1,4 @@
-// Runs the page: Home > Reading > What do you want to do?
+// Runs the page: Home (or Export guide) > Reading > What do you want to do?
 // Then: Which one is you? > Pick a chat > Game > Score, or: Followers.
 import { showFollowers, startFollowersPage } from './followers-page.js';
 import { hourLabel, makeQuestions, points } from './game.js';
@@ -7,7 +7,7 @@ import { drawStats } from './stats-page.js';
 import { chatStats, guessMe, playableChats, possibleMe } from './stats.js';
 
 const $ = id => document.getElementById(id);
-const SCREENS = ['home', 'reading', 'choice', 'followers', 'me', 'chats', 'game', 'score'];
+const SCREENS = ['home', 'guide', 'reading', 'choice', 'followers', 'me', 'chats', 'game', 'score'];
 let data = null;  // the export, only in this tab's memory: closing the tab forgets it
 let me = '';      // the player's name in the chats
 let chats = [];   // chats the player can pick
@@ -41,8 +41,22 @@ function button(title, details, onClick) {
   return el;
 }
 
+/* ---------- export guide ---------- */
+// what is "chats" (chats and followers) or "followers" (only followers)
+function showGuide(what) {
+  for (const name of ['chats', 'followers']) {
+    $(`guide-${name}`).setAttribute('aria-pressed', name === what);
+    for (const el of document.querySelectorAll(`#guide .for-${name}`)) el.hidden = name !== what;
+  }
+}
+$('guide-chats').addEventListener('click', () => showGuide('chats'));
+$('guide-followers').addEventListener('click', () => showGuide('followers'));
+$('to-guide').addEventListener('click', () => { showGuide('chats'); goTo('guide'); });
+$('follow-guide').addEventListener('click', () => { showGuide('followers'); goTo('guide'); });
+$('guide-back').addEventListener('click', () => history.back());
+
 /* ---------- upload ---------- */
-$('choose').addEventListener('click', () => $('file').click());
+for (const id of ['choose', 'guide-choose']) $(id).addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', async () => {
   const files = [...$('file').files];
   $('file').value = ''; // so the same file can be chosen again
