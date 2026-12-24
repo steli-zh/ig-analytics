@@ -1,11 +1,13 @@
-// Runs the page: Home > Reading > Which one is you? > Pick a chat > Game > Score.
+// Runs the page: Home > Reading > What do you want to do?
+// Then: Which one is you? > Pick a chat > Game > Score, or: Followers.
+import { showFollowers, startFollowersPage } from './followers-page.js';
 import { hourLabel, makeQuestions, points } from './game.js';
 import { ExportError, readExport } from './read-export.js';
 import { drawStats } from './stats-page.js';
 import { chatStats, guessMe, playableChats, possibleMe } from './stats.js';
 
 const $ = id => document.getElementById(id);
-const SCREENS = ['home', 'reading', 'me', 'chats', 'game', 'score'];
+const SCREENS = ['home', 'reading', 'choice', 'followers', 'me', 'chats', 'game', 'score'];
 let data = null;  // the export, only in this tab's memory: closing the tab forgets it
 let me = '';      // the player's name in the chats
 let chats = [];   // chats the player can pick
@@ -43,8 +45,9 @@ $('file').addEventListener('change', async () => {
   show('reading');
   try {
     data = await readExport(files, part => { $('progress').value = part; });
-    showNames();
-    goTo('me');
+    $('to-game').hidden = !data.chats.length;
+    $('no-game').hidden = Boolean(data.chats.length);
+    goTo('choice');
   } catch (error) {
     console.error(error);
     data = null;
@@ -54,6 +57,18 @@ $('file').addEventListener('change', async () => {
     show('home');
   }
 });
+
+/* ---------- game or followers ---------- */
+startFollowersPage();
+$('to-game').addEventListener('click', () => {
+  showNames();
+  goTo('me');
+});
+$('to-followers').addEventListener('click', () => {
+  showFollowers(data);
+  goTo('followers');
+});
+$('followers-back').addEventListener('click', () => history.back());
 
 /* ---------- which one is you? ---------- */
 function showNames() {

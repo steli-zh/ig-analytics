@@ -14,7 +14,7 @@
 <main>
   <section id="home">
     <h1>How well do you know your chats?</h1>
-    <p>Upload your Instagram export, pick a chat and guess your own stats.</p>
+    <p>Upload your Instagram export and guess your own chat stats. You can also see who follows you back.</p>
     <p class="note">🔒 Your chats stay on this device. Nothing is uploaded to a server.</p>
 
     <input type="file" id="file" accept=".zip,application/zip,application/x-zip-compressed" multiple hidden>
@@ -37,6 +37,47 @@
     <h1>Reading your chats…</h1>
     <progress id="progress" max="1" value="0" aria-label="Reading progress"></progress>
     <p class="small">Photos and videos are skipped.</p>
+  </section>
+
+  <section id="choice" hidden>
+    <h1>What do you want to do?</h1>
+    <div class="list">
+      <button id="to-game"><b>Play the game</b>Guess your chat stats, then see the answers</button>
+      <button id="to-followers"><b>See followers</b>Who follows you back, and who doesn't</button>
+    </div>
+    <p id="no-game" class="small" hidden>There are no chats in this export, so there is no game. To play, ask Instagram for an export that includes Messages.</p>
+  </section>
+
+  <section id="followers" hidden>
+    <h1>Followers</h1>
+    <div id="follow-data">
+      <div id="follow-totals" class="tiles three"></div>
+      <p class="small">Based on your export date. Choose All time, or some people may be missing.</p>
+      <p id="follow-damaged" class="error" hidden>Some follower files are damaged, so these lists may be wrong.</p>
+      <div id="people-lists" class="tabs"></div>
+      <input type="search" id="people-search" placeholder="Search by username" aria-label="Search by username" autocapitalize="none" autocomplete="off" spellcheck="false">
+      <label class="sort">Sort by
+        <select id="people-sort">
+          <option value="name">Name</option>
+          <option value="newest">Follow date, newest first</option>
+          <option value="oldest">Follow date, oldest first</option>
+        </select>
+      </label>
+      <ul id="people"></ul>
+      <p id="people-empty" role="status"></p>
+      <button id="people-more" class="plain">Show more</button>
+    </div>
+    <div id="follow-help">
+      <p id="follow-missing"></p>
+      <p>To get it:</p>
+      <ol>
+        <li>In Instagram, open Settings → Accounts Center → Your information and permissions → Export your information.</li>
+        <li>Create an export to your device and include <b>Followers and following</b>.</li>
+        <li>Choose <b>JSON</b> as the format, and <b>All time</b> as the date range.</li>
+        <li>Download the zip and upload it here. If you get several zips, choose them all together.</li>
+      </ol>
+    </div>
+    <button id="followers-back" class="link">Back</button>
   </section>
 
   <section id="me" hidden>
