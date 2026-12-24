@@ -45,7 +45,7 @@ One section at a time, on the "Deeper trends" screen. Details below.
   words and emoji, shared phrases and who used them first, growing alike.
 - [x] **15. Warmth.** Affection, thanks, compliments, apologies, support, plans,
   nicknames, and how each changes. Also if language switches go with affection.
-- [ ] **16. Friction.** Insults, blame, "always/never", pressure, guilt-tripping,
+- [x] **16. Friction.** Insults, blame, "always/never", pressure, guilt-tripping,
   controlling questions, repeated unanswered questions, time back to normal.
   Each with a possible innocent explanation and a "not relevant" button.
   Also if language switches go with arguments.

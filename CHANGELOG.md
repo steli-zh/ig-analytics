@@ -1,5 +1,47 @@
 # Changelog
 
+## Step 16: Friction
+
+**What changed**
+- New "Friction" section on the "Deeper trends" screen: harsh words, blame,
+  "always" and "never", pressure, talk about not caring, questions about where
+  and with whom, and questions asked again without a reply.
+- Each kind has a possible innocent explanation. Each message has a "Not
+  relevant" button: the numbers are counted again without it, and it can be
+  brought back. This is forgotten when the page closes.
+- "Tense moments": several hard messages close together, how long until the chat
+  was back to normal, and who wrote the first kind message.
+- "Language switching" now also shows switches with friction.
+- `tools/make_fake_trends.py` makes a fake chat to try all this.
+- 15 new checks.
+
+**Why**
+- To look at difficult moments carefully: describe messages, never judge people.
+
+**How it counts**
+- Only when it is said to the other person: "много си глупава" counts, "тъп
+  филм", "аз съм глупава" and "той каза, че си..." do not.
+- Left out: negation ("не си глупава"), kind sentences ("you always make me
+  laugh"), and jokes: with laughter, hearts or a nickname, or answered with a
+  laugh. The page shows how many were left out.
+- Fewer than 5: "not enough data for a pattern", and no messages are shown.
+- A tense moment is 3 or more hard messages, each within 2 hours of the one
+  before. Back to normal is 10 messages in a row without one, from both people.
+
+**Known limits**
+- It cannot see tone, or what happened outside the chat.
+- On invented messages: 21 of 25 hard ones were found, but 9 of 24 tricky
+  harmless ones were wrong too. After fixes, on new ones: 10 of 12 found, 5 of
+  24 wrong, all "blame" or "always". 2 of those were then fixed.
+- "заради теб започнах да спортувам" still looks like blame.
+- "Not relevant" does not change the "Language switching" numbers.
+- Only Bulgarian and English.
+
+**How to test**
+- Tests page: "All 197 tests passed".
+- Website: `fake-data/fake-export-trends.zip`, Мария Тестова, "Skip to the
+  stats", "Deeper trends", "Friction". Harsh words: 0 and 6.
+
 ## Step 15: Warmth
 
 **What changed**
