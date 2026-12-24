@@ -43,7 +43,7 @@ One section at a time, on the "Deeper trends" screen. Details below.
   who broke them, with and without likely sleep hours.
 - [x] **14. Language switching and style.** When each person switches, signature
   words and emoji, shared phrases and who used them first, growing alike.
-- [ ] **15. Warmth.** Affection, thanks, compliments, apologies, support, plans,
+- [x] **15. Warmth.** Affection, thanks, compliments, apologies, support, plans,
   nicknames, and how each changes. Also if language switches go with affection.
 - [ ] **16. Friction.** Insults, blame, "always/never", pressure, guilt-tripping,
   controlling questions, repeated unanswered questions, time back to normal.

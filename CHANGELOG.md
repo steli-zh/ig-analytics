@@ -1,5 +1,44 @@
 # Changelog
 
+## Step 15: Warmth
+
+**What changed**
+- New "Warmth" section on the "Deeper trends" screen: hearts and kisses,
+  affection, nicknames, thanks, compliments, support, plans and apologies.
+- For each: how many of each person's messages have it, example messages,
+  confidence, and if it changed in the second half of the chat.
+- "Language switching" now also shows if a switch comes with affection.
+- The phrases are in `js/words/`, so new ones can be added there.
+- 16 new checks.
+
+**Why**
+- To show the positive patterns before the difficult ones (step 16).
+
+**How it counts**
+- Exact phrases, in Cyrillic or Latin letters: "обичам те" counts, "обича те"
+  does not.
+- Negation is skipped ("не те обичам", "няма да се видим"), but "Не, обичам те"
+  and "не знаеш колко те обичам" count.
+- Words with several meanings count only in the right place: "мило, къде си"
+  but not "рокля е скъпа", "много си сладка" but not "купих си хубава рокля".
+- Messages with a hint of sarcasm (🙄, 🙃, "yeah right", "/s") are left out and
+  shown separately.
+- "More often" or "less often" only when chance is unlikely. The confidence is
+  never "high", because these are word lists.
+
+**Known limits**
+- On 82 new invented messages, 39 of 48 warm ones were right, and 1 of 34 others
+  was wrong. 3 of the misses were then fixed. Real chats have more variety.
+- Praise for things ("Страхотна снимка!"), own nicknames and plans without a
+  known phrase ("кафе утре в 5?") are missed.
+- Sarcasm without a hint counts as warm. "не ти благодаря" counts as thanks.
+- Only Bulgarian and English.
+
+**How to test**
+- Tests page: "All 182 tests passed".
+- Website: `fake-data/fake-export-full.zip`, Мария Тестова, "Skip to the stats",
+  "Deeper trends", "Warmth". Hearts and kisses: 24/89 and 16/100.
+
 ## Step 14: Language switching and style
 
 **What changed**
