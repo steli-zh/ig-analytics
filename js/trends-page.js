@@ -34,7 +34,7 @@ export async function showTrends(chat, me) {
   if (run !== showTrends.run) return;
   $('trends-progress').hidden = true;
   $('trends-status').textContent = trends ? '' : 'Something went wrong while reading this chat.';
-  if (trends) $('trends-results').append(languageCard(trends.language, chat.them), balanceCard(trends.balance, chat.them), timingCard(trends.timing, chat.them),
+  if (trends) $('trends-results').append(findingsCard(trends.changes, chat.them), changesCard(trends.changes, chat.them), languageCard(trends.language, chat.them), balanceCard(trends.balance, chat.them), timingCard(trends.timing, chat.them),
     switchingCard(trends.switching, chat.them), styleCard(trends.style, chat.them),
     topicsCard(trends.topics, chat.them), warmthCard(trends.warmth, chat.them),
     frictionCard(trends.friction, messages, chat));
@@ -57,6 +57,70 @@ function inWorker(messages, onProgress) {
     });
     worker.addEventListener('error', event => { stop(); reject(new Error(event.message || 'The worker did not start')); });
   });
+}
+
+/* ---------- the 5 most unusual findings ---------- */
+const FINDINGS = {
+  messages: ({ up, value, rest }) => [up ? 'More messages than usual' : 'Fewer messages than usual', `${perDay(value)} messages a day, ${perDay(rest)} the rest of the time.`],
+  share: ({ up, value, rest }, them) => [`${up ? 'You' : them} wrote a bigger part than usual`, mostly(up, value, rest, 'of the messages')],
+  starts: ({ up, value, rest }, them) => [`${up ? 'You' : them} started more conversations than usual`, mostly(up, value, rest, 'of the conversations')],
+  reply: ({ who, up, value, rest }, them) => [`${name(who, them)} replied ${up ? 'slower' : 'faster'} than usual`, `Usually after ${duration(value)}, ${duration(rest)} the rest of the time.`],
+  warm: ({ who, up, value, rest }, them) => [`${up ? 'More' : 'Fewer'} warm messages from ${toName(who, them)}`, `${percent(value)} of the messages, ${percent(rest)} the rest of the time.`],
+  hard: ({ who, up, value, rest }, them) => [`${up ? 'More' : 'Fewer'} hard messages from ${toName(who, them)}`,
+    `${percent(value)} of the messages, ${percent(rest)} the rest of the time.${up ? ' Possible innocent explanation: it can be jokes, or stress that has nothing to do with the two of you.' : ''}`],
+  topic: ({ theme, up, value, rest }) => [`${up ? 'More' : 'Less'} about: ${theme}`, `${percent(value)} of the messages, ${percent(rest)} the rest of the time.`],
+  day: ({ value, next, rest }) => ['One very busy day', `${number(value)} messages. The next busiest day had ${number(next)}, and a usual day has ${number(Math.round(rest))}.`],
+  silence: ({ who, value, next }, them) => ['One very long silence', `${wait(value)}. The next longest was ${wait(next)}. ${name(who, them)} wrote first after it.`],
+};
+const toName = (who, them) => (who === 'me' ? 'you' : them);
+const perDay = n => (n < 10 ? n.toFixed(1) : number(Math.round(n)));
+const mostly = (up, value, rest, what) => `${percent(up ? value : 1 - value)} ${what}, ${percent(up ? rest : 1 - rest)} the rest of the time.`;
+const SAMPLES = { starts: 'conversations', reply: 'replies', day: 'days', silence: 'silences' };
+
+function findingsCard(changes, them) {
+  const card = el('div', 'card', el('h2', '', 'What stands out most'));
+  if (!changes.enough) return notEnough(card, changes);
+  const { findings, from, to } = changes;
+  card.append(el('p', 'small', `Each part of this chat is compared only with the rest of it, ${day(from)} – ${day(to)}. Never with other people.`));
+  if (findings.length < 5) card.append(el('p', '', findings.length ? `Only ${findings.length} ${findings.length === 1 ? 'thing stands' : 'things stand'} out clearly.` : 'Nothing stands out clearly. This chat was steady.'));
+  card.append(el('ol', 'findings', ...findings.map(f => {
+    const [title, text] = FINDINGS[f.key](f, them);
+    return el('li', '', el('h3', '', title), el('b', '', f.period ? periodName(changes.unit, f.period) : day(f.ms)), el('p', '', text),
+      el('p', 'small', `${number(f.sample)} ${SAMPLES[f.key] || 'messages'} · ${f.confidence} confidence`),
+      f.examples.length ? quotes('Show examples', f.examples, them) : '');
+  })), el('p', 'small', 'Unusual does not mean good or bad. Holidays, exams, work or more time together can be the reason. Pressing "Not relevant" under Friction does not change this list.'));
+  return card;
+}
+const notEnough = (card, { count, needed, short }) => {
+  card.append(el('p', '', short ? 'Not enough data. This needs at least 2 periods with 30 messages each, for example 2 weeks.' : `Not enough data. This needs ${needed} messages, and this chat has ${count}.`));
+  return card;
+};
+
+/* ---------- change over time ---------- */
+// Title, what it means, how to write a number, and words for more and less.
+const OVER = {
+  messages: ['Messages a day', '', perDay, ['more', 'fewer']],
+  reply: ['Usual reply time', 'Half of the replies are faster.', seconds => duration(seconds), ['slower', 'faster']],
+  starts: ['Starts the conversation', 'First to write after more than 6 hours of silence.', share => percent(share), ['more often', 'less often']],
+  warm: ['Warm messages', 'Everything counted under Warmth.', share => percent(share), ['more often', 'less often']],
+  hard: ['Hard messages', 'Harsh words, blame, "always" and "never", pressure, not caring.', share => percent(share), ['more often', 'less often']],
+};
+
+function changesCard(changes, them) {
+  const card = el('div', 'card changes', el('h2', '', 'Change over time'));
+  if (!changes.enough) return notEnough(card, changes);
+  const { unit, periods, over } = changes;
+  card.append(el('p', 'small', 'Second half of the time compared with the first half.'), legend(them));
+  for (const [key, [title, meaning, write, [more, less]]] of Object.entries(OVER)) {
+    const { me, them: other } = over[key];
+    const trend = t => ({ more, less, same: 'about the same' }[t] || 'too few to compare');
+    const lines = periods.map((p, at) => [periodName(unit, p), { me: me.values[at], them: other.values[at] }]);
+    card.append(el('div', 'language', el('h3', '', title), meaning && el('p', 'small', meaning),
+      el('p', '', `You: ${trend(me.trend)}. ${them}: ${trend(other.trend)}.`),
+      el('details', '', el('summary', '', `Show by ${PERIODS[unit]}`), times(lines, them, write))));
+  }
+  card.append(el('p', 'small', 'Periods with too few messages, replies or conversations are left out.'));
+  return card;
 }
 
 /* ---------- language ---------- */
@@ -162,14 +226,14 @@ function replyTimes({ n, usual, confidence, parts, weekdays, examples }, them, s
 }
 
 // Two bars per line, one for each person. The longest bar is the slowest time in this group.
-function times(all, them) {
+function times(all, them, write = duration) {
   const lines = all.filter(([, t]) => t.me !== null || t.them !== null);
-  if (!lines.length) return el('p', 'small', 'Not enough data: needs 10 replies in one group.');
+  if (!lines.length) return el('p', 'small', 'Not enough data in any group.');
   const slowest = Math.max(...lines.flatMap(([, t]) => [t.me, t.them]));
   return el('div', 'times', ...lines.map(([label, t]) => el('div', label ? 'time' : 'time one', label ? el('b', '', label) : '', el('div', '', ...['me', 'them'].map(who => {
     const fill = el('i', who);
     fill.style.width = `${t[who] === null ? 0 : Math.max(1, (100 * t[who]) / (slowest || 1))}%`;
-    return el('div', 'share wait', el('span', 'sr', `${name(who, them)}:`), el('div', 'rail', fill), el('span', '', t[who] === null ? '–' : duration(t[who])));
+    return el('div', 'share wait', el('span', 'sr', `${name(who, them)}:`), el('div', 'rail', fill), el('span', '', t[who] === null ? '–' : write(t[who])));
   })))));
 }
 
