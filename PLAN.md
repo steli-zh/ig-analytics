@@ -14,7 +14,7 @@ questions, and see correct stats.
 - [x] **3. Upload and pick a chat, put online early.** Clear errors for HTML
   exports, and support for exports split into several zips.
   *Check: a real export opens on phone and laptop.*
-- [ ] **4. Game logic.** Choosing questions, scoring and skipping.
+- [x] **4. Game logic.** Choosing questions, scoring and skipping.
   *Check: a plain version plays all 10 questions.*
 - [ ] **5. Followers page.** Separate from the game. Details below.
   *Check: totals and lists match the fake data, and a followers-only zip works.*
@@ -64,7 +64,11 @@ questions, and see correct stats.
   questions give 100 or 0.
 - The code can be public. Real chats are never in it.
 - Chats need at least 10 messages, with both people writing, to be playable.
-- Follow date in each list (proposed): the date you followed them for "don't
+- A question with a tie or missing data is replaced: first by another word
+  question, then by longest streak or number of days. Very small chats can have
+  fewer than 10 questions.
+- Points for numbers: 10% off costs 10 points. Busiest hour: each hour off costs 25.
+- Follow date in each list: the date you followed them for "don't
   follow me back", the date they followed you for "I don't follow back", and the
   later of the two for mutual.
 

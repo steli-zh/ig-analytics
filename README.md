@@ -40,6 +40,7 @@ The computer must be set to the Sofia time zone.
 ## Files
 
 - `index.html`, `css/style.css`, `js/app.js`: the website
+- `js/game.js`: chooses the questions and gives points
 - `js/read-export.js`: reads chats and followers from the zip
 - `js/text.js`: encoding fix, common words, emoji
 - `js/stats.js`: calculates the stats
