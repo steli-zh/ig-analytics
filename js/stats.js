@@ -31,8 +31,11 @@ export function playableChats({ chats }, me, { minMessages = 10 } = {}) {
     .map(c => ({ ...c, them: c.people.find(p => p !== me) }));
 }
 
-/** All stats for a one-to-one chat. "me" is the player's name; the other person is "them". */
-export function chatStats(chat, me, { gapHours = 6 } = {}) {
+/**
+ * All stats for a one-to-one chat. "me" is the player's name; the other person is "them".
+ * from and to (in ms, "to" not included) limit the dates. Returns null when no message is left.
+ */
+export function chatStats(chat, me, { gapHours = 6, from = -Infinity, to = Infinity } = {}) {
   const messages = { me: 0, them: 0 };
   const starts = { me: 0, them: 0 };
   const replies = { me: [], them: [] };
@@ -47,6 +50,10 @@ export function chatStats(chat, me, { gapHours = 6 } = {}) {
 
   for (const m of chat.messages) {
     const who = m.sender === me ? 'me' : 'them';
+    if (m.ms < from || m.ms >= to) { // not counted, but it can still be the message someone replied to
+      previous = { who, ms: m.ms };
+      continue;
+    }
     const time = new Date(m.ms); // in the time zone of this phone or laptop
     messages[who]++;
     hours[time.getHours()]++;
@@ -64,6 +71,7 @@ export function chatStats(chat, me, { gapHours = 6 } = {}) {
     emoji[who].push(...emojiIn(m.text));
   }
 
+  if (!days.size) return null;
   const wordCount = { me: countBy(words.me), them: countBy(words.them) };
   const most = Math.max(...hours);
   const [busiestDay, busiestDayMessages] = ranked(days)[0];

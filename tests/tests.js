@@ -269,6 +269,19 @@ function checkSmallThings() {
     [gap.medianReplySeconds, gap.conversationStarts], [{ me: null, them: 21600 }, { me: 1, them: 1 }]);
   const clocks = chatStats({ messages: ['28', '29', '30'].map(d => at(`2026-03-${d}T10:00Z`, 'A')) }, 'A');
   same('Streak continues when the clocks change', clocks.longestStreakDays, 3);
+
+  // Date slicer: a chat over midnight, cut at midnight.
+  const night = { messages: [at('2026-01-05T20:00Z', 'A', 'кафе'), at('2026-01-05T21:59Z', 'B'), at('2026-01-05T22:01Z', 'A', 'море'), at('2026-01-09T10:00Z', 'B')] };
+  const midnight = new Date(2026, 0, 6).getTime();
+  const [whole, before, after] = [{}, { to: midnight }, { from: midnight }].map(range => chatStats(night, 'A', range));
+  same('Dates: both parts together give all messages', [whole.messages, before.messages, after.messages],
+    [{ me: 2, them: 2 }, { me: 1, them: 1 }, { me: 1, them: 1 }]);
+  same('Dates: first and last day follow the range', [before.firstDay, before.lastDay, after.firstDay, after.lastDay],
+    ['2026-01-05', '2026-01-05', '2026-01-06', '2026-01-09']);
+  same('Dates: a reply after the cut is still a reply, not a new conversation',
+    [after.medianReplySeconds.me, after.conversationStarts], [120, { me: 0, them: 1 }]);
+  same('Dates: words only from the range', [...after.wordCount.me.keys()], ['море']);
+  same('Dates: nothing in the range', chatStats(night, 'A', { from: new Date(2026, 0, 7).getTime(), to: new Date(2026, 0, 8).getTime() }), null);
   const quiet = chatStats({ messages: [at('2025-11-10T10:00Z', 'A'), at('2026-02-10T10:00Z', 'A')] }, 'A');
   same('Months without messages show as 0', quiet.months, [['2025-11', 1], ['2025-12', 0], ['2026-01', 0], ['2026-02', 1]]);
 }

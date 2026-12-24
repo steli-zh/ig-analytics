@@ -3,7 +3,7 @@
 import { showFollowers, startFollowersPage } from './followers-page.js';
 import { hourLabel, makeQuestions, points } from './game.js';
 import { ExportError, readExport } from './read-export.js';
-import { drawStats } from './stats-page.js';
+import { showStats } from './stats-page.js';
 import { chatStats, guessMe, playableChats, possibleMe } from './stats.js';
 
 const $ = id => document.getElementById(id);
@@ -11,7 +11,7 @@ const SCREENS = ['home', 'guide', 'reading', 'choice', 'followers', 'me', 'chats
 let data = null;  // the export, only in this tab's memory: closing the tab forgets it
 let me = '';      // the player's name in the chats
 let chats = [];   // chats the player can pick
-let game = null;  // { them, stats, questions, results, onScreen } of the current game
+let game = null;  // { chat, stats, questions, results, onScreen } of the current game
 
 /* ---------- screens ---------- */
 function show(screen) {
@@ -120,7 +120,7 @@ function drawChats() {
   const wanted = $('search').value.trim().toLowerCase();
   const found = chats.filter(c => c.them.toLowerCase().includes(wanted));
   $('chat-list').replaceChildren(...found.map(chat => button(chat.them, chatDetails(chat), () => {
-    startGame(chat.them, chatStats(chat, me));
+    startGame(chat, chatStats(chat, me));
     goTo('game');
   })));
 }
@@ -136,8 +136,8 @@ function chatDetails({ messages }) {
 }
 
 /* ---------- game ---------- */
-function startGame(them, stats) {
-  game = { them, stats, questions: makeQuestions({ stats, them }), results: [] };
+function startGame(chat, stats) {
+  game = { chat, stats, questions: makeQuestions({ stats, them: chat.them }), results: [] };
   showQuestion();
 }
 const current = () => game.questions[game.results.length];
@@ -311,10 +311,10 @@ function showScore() {
     li.append(b, paragraph(`Your guess: ${guessLabel(q, guess)}. Answer: ${q.reveal} +${won}`));
     return li;
   }));
-  drawStats($('stats'), game.stats, game.them);
+  showStats($('stats'), game.chat, me, game.stats);
 }
 $('again').addEventListener('click', () => {
-  startGame(game.them, game.stats);
+  startGame(game.chat, game.stats);
   history.replaceState({ screen: 'game' }, '');
   show('game');
 });

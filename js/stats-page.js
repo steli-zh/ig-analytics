@@ -1,6 +1,7 @@
-// Draws the full chat stats, shown under the score.
+// Draws the full chat stats, shown under the score, with a date slicer on top.
 import { el, tile } from './dom.js';
 import { duration, hourLabel } from './game.js';
+import { chatStats } from './stats.js';
 import { showEmoji } from './text.js';
 
 const number = n => n.toLocaleString('en-US');
@@ -9,16 +10,99 @@ const date = iso => new Date(`${iso}T00:00Z`).toLocaleDateString('en-GB', { day:
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export function drawStats(box, stats, them) {
+/** stats are the numbers for all dates. The slicer counts the chat again for the chosen dates. */
+export function showStats(box, chat, me, stats) {
+  const body = el('div');
+  const first = dayNumber(stats.firstDay), last = dayNumber(stats.lastDay);
+  const slicer = first === last ? '' : dateSlicer(first, last, (from, to) => {
+    const all = from === first && to === last;
+    const part = all ? stats : chatStats(chat, me, { from: startOfDay(from), to: startOfDay(to + 1) });
+    if (part) drawStats(body, part, chat.them);
+    else body.replaceChildren(el('p', 'bubble', 'No messages in these dates.'));
+    return part ? part.messages.me + part.messages.them : 0;
+  });
+  if (!slicer) drawStats(body, stats, chat.them);
+  box.replaceChildren(el('h2', '', `Your chat with ${chat.them}`), slicer, body);
+}
+
+/* ---------- date slicer ---------- */
+// Days are counted since 1970, so a slider can use them.
+const DAY = 24 * 3600 * 1000;
+const dayNumber = iso => Date.parse(`${iso}T00:00Z`) / DAY;
+const isoDay = day => new Date(day * DAY).toISOString().slice(0, 10);
+const startOfDay = day => { // in the time zone of this phone or laptop
+  const d = new Date(day * DAY);
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime();
+};
+
+// onChange(from, to) gets day numbers and returns how many messages are left.
+function dateSlicer(first, last, onChange) {
+  const input = (type, label, min, max) => {
+    const node = el('input');
+    Object.assign(node, { type, min, max });
+    node.setAttribute('aria-label', label);
+    return node;
+  };
+  const boxes = ['From', 'To'].map(label => input('date', label, isoDay(first), isoDay(last)));
+  const handles = ['First day', 'Last day'].map(label => input('range', label, first, last));
+  const slider = el('div', 'slider', ...handles);
+  const result = el('p', 'small');
+  result.setAttribute('role', 'status');
+  const reset = el('button', 'link', 'Show all dates');
+  let range = [first, last];
+
+  const draw = () => {
+    range.forEach((day, i) => {
+      boxes[i].value = isoDay(day);
+      handles[i].value = day;
+      handles[i].setAttribute('aria-valuetext', date(isoDay(day)));
+      slider.style.setProperty(i ? '--to' : '--from', (day - first) / (last - first));
+    });
+    handles[0].style.zIndex = range[0] > (first + last) / 2 ? 1 : 0; // or two handles at the end get stuck
+    reset.hidden = range[0] === first && range[1] === last;
+  };
+  const apply = () => {
+    draw();
+    result.textContent = `${messages(onChange(...range))} in these dates`;
+  };
+  // A handle cannot pass the other one.
+  const move = (i, day) => { range[i] = i ? Math.max(day, range[0]) : Math.min(day, range[1]); };
+
+  handles.forEach((handle, i) => {
+    handle.addEventListener('input', () => { move(i, handle.valueAsNumber); draw(); });
+    handle.addEventListener('change', apply); // count only when the handle is released
+  });
+  boxes.forEach((dateBox, i) => {
+    dateBox.addEventListener('change', () => { // also fires while a date is only half typed
+      const day = dateBox.value ? dayNumber(dateBox.value) : NaN;
+      if (!(day >= first && day <= last) || (i ? day < range[0] : day > range[1])) return;
+      range[i] = day;
+      apply();
+    });
+    dateBox.addEventListener('blur', draw); // a date that cannot be used goes back to the last good one
+  });
+  reset.addEventListener('click', () => {
+    range = [first, last];
+    apply();
+    boxes[0].focus({ preventScroll: true });
+  });
+  apply();
+  return el('div', 'card slicer', el('h3', '', 'Choose dates'),
+    el('p', 'small', `All messages: ${date(isoDay(first))} – ${date(isoDay(last))}`),
+    el('div', 'dates', el('label', '', 'From', boxes[0]), el('label', '', 'To', boxes[1])), slider, result, reset);
+}
+
+/* ---------- the stats ---------- */
+function drawStats(box, stats, them) {
   const total = stats.messages.me + stats.messages.them;
   box.replaceChildren(
-    el('h2', '', `Your chat with ${them}`),
     el('div', 'tiles',
       tile('Messages', number(total)),
       tile('Days you wrote', number(stats.activeDays)),
       tile('Longest streak', `${number(stats.longestStreakDays)} ${stats.longestStreakDays === 1 ? 'day' : 'days'}`),
       tile('Messages per day you wrote', (total / stats.activeDays).toFixed(1)),
       tile('First message', date(stats.firstDay)),
+      tile('Last message', date(stats.lastDay)),
       tile('Busiest day', date(stats.busiestDay.day), messages(stats.busiestDay.messages))),
     card(compare(stats, them)),
     card(overTime(stats.months)),
