@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'; img-src data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare with the old tool</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<main>
+  <h1>Compare with the old tool</h1>
+  <p class="bubble">Choose an export. Both tools read it here, on this computer. The results show only numbers, no names or messages.</p>
+  <input type="file" id="file" accept=".zip" multiple>
+  <p><label>Which one is you? <select id="me"></select></label> (This menu shows names, so leave it out of screenshots.)</p>
+  <h2 id="summary" role="status">Waiting for a zip</h2>
+  <div id="results"></div>
+</main>
+<iframe id="old" src="../IG%20Export%20Studio.html" title="Old tool" hidden></iframe>
+<script type="module" src="compare-old-tool.js"></script>
+</body>
+</html>
