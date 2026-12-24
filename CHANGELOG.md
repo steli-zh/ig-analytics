@@ -1,5 +1,25 @@
 # Changelog
 
+## Step 10: Date slicer
+
+**What changed**
+- The stats page shows the first and last message date of the chat.
+- "Choose dates" has two date boxes and a slider with two handles. All stats
+  below follow the chosen dates. "Show all dates" goes back.
+- 5 new checks.
+
+**Why**
+- The stats update when you let go of the slider, not while you drag, so big
+  chats stay fast (120,000 messages: about half a second on a laptop).
+- A reply just after the first chosen day still counts as a reply, because the
+  message before it is remembered.
+- The game and your score still use all dates.
+
+**How to test**
+- Tests page: "All 98 tests passed".
+- Website: choose `fake-data/fake-export-full.zip`, play or skip the game with
+  Мария Тестова, and set From to 1 February 2026. You should see 68 messages.
+
 ## Step 9: Final test
 
 **What changed**

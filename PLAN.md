@@ -28,6 +28,9 @@ questions, and see correct stats.
   *Check: a friend can follow the guide without help.*
 - [x] **9. Final test.** Compare the stats and follower lists with the old tool,
   explain differences, and confirm that no data is sent out.
+- [x] **10. Date slicer.** First and last message date, and a date range for all
+  chat stats. The game still uses all dates.
+  *Check: a part of the fake chat gives the known numbers.*
 
 ## Step 6 details: Followers page
 
