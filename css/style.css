@@ -190,6 +190,7 @@ i.them { background: var(--them); }
 .rail .both { background: var(--ink); }
 .who { margin: 14px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .who i { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border-radius: 4px; }
+.card p.small.end { margin-top: 26px; }
 .card p.small.under { margin: 0 0 14px; }
 .card summary { overflow-wrap: anywhere; }
 .card .tabs { margin: 8px 0 14px; }

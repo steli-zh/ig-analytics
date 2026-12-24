@@ -35,7 +35,8 @@ export async function showTrends(chat, me) {
   $('trends-progress').hidden = true;
   $('trends-status').textContent = trends ? '' : 'Something went wrong while reading this chat.';
   if (trends) $('trends-results').append(languageCard(trends.language, chat.them), balanceCard(trends.balance, chat.them), timingCard(trends.timing, chat.them),
-    switchingCard(trends.switching, chat.them), styleCard(trends.style, chat.them), warmthCard(trends.warmth, chat.them),
+    switchingCard(trends.switching, chat.them), styleCard(trends.style, chat.them),
+    topicsCard(trends.topics, chat.them), warmthCard(trends.warmth, chat.them),
     frictionCard(trends.friction, messages, chat));
 }
 
@@ -259,6 +260,46 @@ function alikeParts({ confidence, size, needed, trend, parts }) {
       fill.style.width = `${100 * share}%`;
       return el('div', 'time part', el('b', '', day(from)), el('div', 'share wait', el('div', 'rail', fill), el('span', '', `${Math.round(100 * share)}`)));
     }))];
+}
+
+/* ---------- topics ---------- */
+const PERIODS = { week: 'week', month: 'month', quarter: '3 months', half: 'half-year', year: 'year' };
+const month = (ms, year) => new Date(ms).toLocaleDateString('en-GB', { month: 'short', ...(year && { year: 'numeric' }) });
+function periodName(unit, { from, to }) {
+  if (unit === 'week') return `Week from ${day(from)}`;
+  if (unit === 'year') return String(new Date(from).getFullYear());
+  return unit === 'month' ? month(from, true) : `${month(from)} – ${month(to - 1, true)}`;
+}
+
+function topicsCard({ enough, count, needed, unit, half, themes, periods, appeared, faded }, them) {
+  const card = el('div', 'card', el('h2', '', 'Topics'));
+  if (!enough) {
+    card.append(el('p', '', `Not enough data. This needs ${needed} messages with words, and this chat has ${count}.`));
+    return card;
+  }
+  card.append(el('p', 'small', 'How many of each person\'s messages have a word from the topic. One message can have several topics. Bars compare the two of you.'), legend(them));
+  if (!themes.length) card.append(el('p', 'small', 'No topic was found in 10 messages or more.'));
+  for (const { name: title, n, of, sample, confidence, examples } of themes)
+    card.append(row(title, n, of, them, 'Show examples', examples, { rate: true, compare: true, notes: [`${number(sample)} messages · ${confidence} confidence`] }));
+
+  card.append(el('h3', '', `By ${PERIODS[unit]}`), el('p', 'small', 'The 3 biggest topics, and words that stand out in this period.'));
+  for (const p of periods) {
+    const title = `${periodName(unit, p)}: `;
+    if (!p.enough) { card.append(el('p', 'small', `${title}not enough data, ${number(p.count)} ${p.count === 1 ? 'message' : 'messages'}.`)); continue; }
+    const topics = p.themes.map(t => `${t.name} ${percent(t.share)}`).join(', ') || 'no clear topic';
+    card.append(p.examples.length ? quotes(title + topics, p.examples, them) : el('p', '', title + topics),
+      el('p', 'small under', `${p.words.length ? `Words: ${p.words.join(', ')}. ` : ''}${number(p.count)} messages`));
+  }
+  card.append(...changedParts('Appeared', `Much more in the second half of the messages, from ${day(half)}.`, appeared, them, c => `first on ${day(c.first)}`),
+    ...changedParts('Faded', 'Much more in the first half of the messages.', faded, them, c => `last on ${day(c.last)}`),
+    el('p', 'small end', 'Topics come from word lists for Bulgarian and English, so some are missed, and a word can have another meaning. "Appeared" can also mean a season, like the sea in summer.'));
+  return card;
+}
+
+function changedParts(title, meaning, { themes, words }, them, when) {
+  const list = [...themes, ...words.map(w => ({ ...w, name: `"${w.name}"` }))];
+  return [el('h3', '', title), el('p', 'small', list.length ? meaning : `${meaning} Nothing stands out.`),
+    ...list.map(c => quotes(`${c.name}: ${number(c.halves[0])} → ${number(c.halves[1])} messages, ${when(c)} (${c.confidence} confidence)`, c.examples, them))];
 }
 
 /* ---------- warmth ---------- */
