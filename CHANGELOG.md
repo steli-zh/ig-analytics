@@ -7,6 +7,8 @@
   totals, who does what, messages per month, time of day, day of the week, top
   emoji and favourite words.
 - Your answers are still there, under "See my answers".
+- "Skip to the stats" on every question goes straight to the stats. The score then
+  counts only the questions you answered.
 - Touch a chart, or use the arrow keys, to read each column. Every chart also has a table.
 - 13 new checks, with more known answers in `expected.json`.
 

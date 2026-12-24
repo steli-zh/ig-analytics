@@ -112,6 +112,7 @@ function showQuestion() {
   $('question').textContent = q.text;
   $('answer').replaceChildren();
   $('next').hidden = true;
+  $('skip').hidden = false;
 
   $('options').replaceChildren(...(q.options || []).map(({ value, label }) => {
     const el = button(label, '', () => answer(value));
@@ -158,6 +159,7 @@ function answer(guess) {
   game.results.push({ q, guess, won });
   $('next').textContent = current() ? 'Next question' : 'See my score';
   $('next').hidden = false;
+  $('skip').hidden = !current(); // after the last question, the main button goes to the same place
   $('next').focus();
 }
 
@@ -166,19 +168,25 @@ $('next').addEventListener('click', () => {
     showQuestion();
     window.scrollTo(0, 0);
     $('question').focus();
-  } else {
-    showScore();
-    history.replaceState({ screen: 'score' }, ''); // Back goes to the chat list, not to the last question
-    show('score');
-    $('total').focus();
-  }
+  } else finish();
 });
+$('skip').addEventListener('click', finish);
+
+function finish() {
+  showScore();
+  history.replaceState({ screen: 'score' }, ''); // Back goes to the chat list, not to the last question
+  show('score');
+  $('total').focus();
+}
 
 /* ---------- score ---------- */
 const total = () => game.results.reduce((sum, r) => sum + r.won, 0);
 
 function showScore() {
-  $('total').textContent = `You got ${total()} of ${game.questions.length * 100} points`;
+  const answered = game.results.length; // 0 when the player skipped everything
+  $('total').textContent = answered ? `You got ${total()} of ${answered * 100} points` : 'Here are your stats';
+  $('answers').hidden = !answered;
+  $('again').textContent = answered ? 'Play again' : 'Play the game';
   $('review').replaceChildren(...game.results.map(({ q, guess, won }) => {
     const li = document.createElement('li');
     const b = document.createElement('b');

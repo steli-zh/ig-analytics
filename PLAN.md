@@ -66,6 +66,7 @@ questions, and see correct stats.
   questions give 100 or 0.
 - The code can be public. Real chats are never in it.
 - Chats need at least 10 messages, with both people writing, to be playable.
+- Players can skip the questions at any time and go straight to the stats.
 - A question with a tie or missing data is replaced: first by another word
   question, then by longest streak or number of days. Very small chats can have
   fewer than 10 questions.
