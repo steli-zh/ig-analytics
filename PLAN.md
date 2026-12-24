@@ -19,7 +19,7 @@ questions, and see correct stats.
 - [x] **5. Chat stats page.** Opens right after the last question, under the
   score. Moved up from step 7.
   *Check: the numbers match the fake data and look believable for a real chat.*
-- [ ] **6. Followers page.** Separate from the game. Details below.
+- [x] **6. Followers page.** Separate from the game. Details below.
   *Check: totals and lists match the fake data, and a followers-only zip works.*
 - [ ] **7. Design.** Bold colours, one question per screen, animated reveals.
   Includes the stats and followers pages.
@@ -44,7 +44,7 @@ questions, and see correct stats.
 - An export without chats is no longer an error if it has follower data. The game
   is then not offered, with a short reason.
 - A followers-only export in HTML format gets the "choose JSON" message too.
-- `js/read-export.js` keeps the follow dates. Now it keeps only the names.
+- `js/read-export.js` keeps the follow dates, not only the names.
 - Profile links open in a new tab and do not tell Instagram which site they came from.
 
 **Tests with fake data**

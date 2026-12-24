@@ -1,5 +1,28 @@
 # Changelog
 
+## Step 6: Followers page
+
+**What changed**
+- After upload you choose: play the game, or see followers.
+- The followers page has totals, three lists, search, sorting by name or follow
+  date, and links to profiles.
+- An export with only followers now works. It used to show an error.
+- Without follower data, or with only one of the two lists, the page explains how
+  to export both.
+- 13 new checks and 2 new fake zips.
+
+**Why**
+- With only one list we cannot know who follows back, so no half answers are shown.
+- "Mutual since" is the later of the two follow dates. If one date is missing, it
+  says "Date unknown" instead of guessing.
+- Lists show 100 people at a time, so phones stay fast.
+- Profile links do not tell Instagram which website the click came from.
+
+**How to test**
+- Tests page: "All 93 tests passed".
+- Website: choose `fake-data/fake-export-followers.zip`, then "See followers".
+  You should see 9 followers, 12 following and 7 mutual.
+
 ## Step 5: Chat stats page
 
 **What changed**

@@ -14,7 +14,7 @@ Real chats never go into Git. Keep real exports **outside this folder**.
 python tools/make_fake_export.py
 ```
 
-This creates five fake zips in `fake-data/`. They are not saved in Git, so run
+This creates seven fake zips in `fake-data/`. They are not saved in Git, so run
 the command again whenever you need them. The right answers are in
 `fake-data/expected.json`, which is saved in Git.
 
@@ -47,6 +47,8 @@ The computer must be set to the Sofia time zone.
 - `js/stats-page.js`: draws the chat stats and charts under the score
 - `tests/`: the test page, and `check-notices.html`, which finds automatic
   notices that are counted as normal texts by mistake
+- `js/followers-page.js`: the followers page
+- `js/dom.js`: small helpers for making page elements
 - `vendor/zip.js/`: the zip library, stored here so nothing loads from other sites
 - `tools/make_fake_export.py`: makes the fake exports
 - `fake-data/expected.json`: the known answers for testing
